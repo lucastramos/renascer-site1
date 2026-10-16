@@ -1,0 +1,97 @@
+export type Role = 'cliente' | 'admin';
+export type Category = 'banner' | 'adesivo' | 'impressao_3d';
+export type PricingType = 'm2' | 'orcamento';
+export type DeliveryMethod = 'entrega' | 'retirada';
+export type PaymentStatus = 'pendente' | 'pago' | 'reembolsado';
+
+export const ORDER_STATUSES = [
+  'Recebido',
+  'Em análise',
+  'Aguardando pagamento',
+  'Em produção',
+  'Pronto',
+  'Enviado',
+  'Concluído',
+  'Cancelado',
+] as const;
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+
+export const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = {
+  pendente: 'Pendente',
+  pago: 'Pago',
+  reembolsado: 'Reembolsado',
+};
+
+export interface Profile {
+  id: string;
+  email: string | null;
+  full_name: string | null;
+  phone: string | null;
+  role: Role;
+  created_at: string;
+}
+
+export interface Product {
+  id: string;
+  name: string;
+  category: Category;
+  description: string | null;
+  pricing_type: PricingType;
+  price_per_m2: number | null;
+  active: boolean;
+  created_at: string;
+}
+
+export interface OrderItem {
+  id: string;
+  order_id: string;
+  product_id: string | null;
+  product_name: string;
+  category: Category;
+  width_m: number | null;
+  height_m: number | null;
+  area_m2: number | null;
+  quantity: number;
+  unit_price: number | null;
+  subtotal: number | null;
+  notes: string | null;
+  file_path: string | null;
+  file_name: string | null;
+}
+
+export interface Order {
+  id: string;
+  code: number;
+  customer_id: string;
+  status: OrderStatus;
+  delivery_method: DeliveryMethod;
+  delivery_address: string | null;
+  notes: string | null;
+  total: number;
+  has_pending_quote: boolean;
+  payment_status: PaymentStatus;
+  payment_method: string | null;
+  created_at: string;
+  updated_at: string;
+  order_items?: OrderItem[];
+  profiles?: Pick<Profile, 'full_name' | 'email' | 'phone'> | null;
+}
+
+export interface StatusHistoryEntry {
+  id: number;
+  order_id: string;
+  status: OrderStatus;
+  changed_by: string | null;
+  changed_at: string;
+}
+
+export interface CartItem {
+  localId: string;
+  product: Product;
+  width_m: number | null;
+  height_m: number | null;
+  quantity: number;
+  notes: string;
+  file_path: string | null;
+  file_name: string | null;
+}
