@@ -6,4 +6,8 @@ export const config = {
   contactEmail: env.VITE_CONTACT_EMAIL?.trim() || '',
   contactAddress: env.VITE_CONTACT_ADDRESS?.trim() || '',
   contactHours: env.VITE_CONTACT_HOURS?.trim() || '',
+  /** Chave PIX exibida para o cliente pagar (CPF, CNPJ, e-mail, telefone ou aleatória). */
+  pixKey: env.VITE_PIX_KEY?.trim() || '',
+  /** Nome do recebedor, para o cliente conferir no app do banco. */
+  pixName: env.VITE_PIX_NAME?.trim() || '',
 };

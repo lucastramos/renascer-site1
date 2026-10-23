@@ -167,7 +167,7 @@ export default function AdminProducts() {
       ) : (
         <div className="card overflow-x-auto p-0">
           <table className="w-full min-w-[640px]">
-            <thead className="border-b border-gray-100 bg-gray-50">
+            <thead className="border-b border-line bg-muted">
               <tr>
                 <th className="th">Produto</th>
                 <th className="th">Categoria</th>
@@ -178,7 +178,7 @@ export default function AdminProducts() {
             </thead>
             <tbody>
               {data.map((p) => (
-                <tr key={p.id} className="border-b border-gray-50 last:border-0">
+                <tr key={p.id} className="border-b border-line/60 last:border-0">
                   <td className="td">
                     <p className="font-medium">{p.name}</p>
                     {p.description && <p className="max-w-xs truncate text-xs text-ink-soft">{p.description}</p>}
@@ -188,7 +188,7 @@ export default function AdminProducts() {
                     {p.pricing_type === 'm2' && p.price_per_m2 != null ? `${formatCurrency(p.price_per_m2)}/m²` : 'Sob orçamento'}
                   </td>
                   <td className="td">
-                    <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${p.active ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-600'}`}>
+                    <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${p.active ? 'bg-green-500/15 text-green-300' : 'bg-white/5 text-ink-soft'}`}>
                       {p.active ? 'Ativo' : 'Inativo'}
                     </span>
                   </td>

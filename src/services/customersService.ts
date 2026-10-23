@@ -6,7 +6,6 @@ export interface CustomerRow extends Profile {
   ordersCount: number;
   totalSpent: number;
   lastOrderAt: string | null;
-  
 }
 
 export async function listCustomers(): Promise<CustomerRow[]> {

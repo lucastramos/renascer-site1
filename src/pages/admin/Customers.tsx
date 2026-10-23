@@ -25,7 +25,7 @@ export default function AdminCustomers() {
       <PageHeader title="Clientes" subtitle={data ? `${data.length} cliente(s) cadastrado(s)` : undefined} />
 
       <div className="relative mb-4 max-w-sm">
-        <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-gray-400" />
+        <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-ink-faint" />
         <input className="input pl-9" placeholder="Buscar por nome, e-mail ou telefone" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Buscar clientes" />
       </div>
 
@@ -38,7 +38,7 @@ export default function AdminCustomers() {
       ) : (
         <div className="card overflow-x-auto p-0">
           <table className="w-full min-w-[720px]">
-            <thead className="border-b border-gray-100 bg-gray-50">
+            <thead className="border-b border-line bg-muted">
               <tr>
                 <th className="th">Cliente</th>
                 <th className="th">Telefone</th>
@@ -50,7 +50,7 @@ export default function AdminCustomers() {
             </thead>
             <tbody>
               {filtered.map((c) => (
-                <tr key={c.id} className="border-b border-gray-50 last:border-0">
+                <tr key={c.id} className="border-b border-line/60 last:border-0">
                   <td className="td">
                     <p className="font-medium">{c.full_name ?? '—'}</p>
                     <p className="text-xs text-ink-soft">{c.email}</p>

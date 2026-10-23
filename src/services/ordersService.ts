@@ -1,13 +1,6 @@
 import { endOfDay, parseInputDate, startOfDay } from '../lib/dates';
 import { supabase } from '../lib/supabase';
-import type {
-  CartItem,
-  DeliveryMethod,
-  Order,
-  OrderStatus,
-  PaymentStatus,
-  StatusHistoryEntry,
-} from '../types';
+import type { CartItem, DeliveryMethod, Order, OrderStatus, PaymentStatus, StatusHistoryEntry } from '../types';
 
 const FULL_SELECT = '*, order_items(*), profiles(full_name, email, phone)';
 const LIST_SELECT =
@@ -71,10 +64,21 @@ export async function cancelMyOrder(orderId: string) {
   if (error) throw error;
 }
 
+/** Cliente: registra o comprovante já enviado ao storage e coloca o pagamento em análise. */
+export async function submitPaymentProof(orderId: string, path: string, fileName: string) {
+  const { error } = await supabase.rpc('submit_payment_proof', {
+    p_order_id: orderId,
+    p_path: path,
+    p_name: fileName,
+  });
+  if (error) throw error;
+}
+
 // ---------- Admin ----------
 
 export interface OrderFilters {
   status?: OrderStatus | '';
+  payment?: PaymentStatus | '';
   from?: string; // YYYY-MM-DD
   to?: string;
 }
@@ -82,6 +86,7 @@ export interface OrderFilters {
 export async function listOrders(filters: OrderFilters = {}) {
   let query = supabase.from('orders').select(LIST_SELECT).order('created_at', { ascending: false }).limit(500);
   if (filters.status) query = query.eq('status', filters.status);
+  if (filters.payment) query = query.eq('payment_status', filters.payment);
   if (filters.from) query = query.gte('created_at', startOfDay(parseInputDate(filters.from)).toISOString());
   if (filters.to) query = query.lte('created_at', endOfDay(parseInputDate(filters.to)).toISOString());
   const { data, error } = await query;
@@ -89,11 +94,30 @@ export async function listOrders(filters: OrderFilters = {}) {
   return (data ?? []) as Order[];
 }
 
-export async function updateOrder(
-  id: string,
-  patch: Partial<{ status: OrderStatus; payment_status: PaymentStatus }>,
-) {
-  const { error } = await supabase.from('orders').update(patch).eq('id', id);
+/** Quantos comprovantes estão esperando conferência. */
+export async function countProofsToReview() {
+  const { count, error } = await supabase
+    .from('orders')
+    .select('id', { count: 'exact', head: true })
+    .eq('payment_status', 'em_analise');
+  if (error) throw error;
+  return count ?? 0;
+}
+
+export async function updateOrderStatus(id: string, status: OrderStatus) {
+  const { error } = await supabase.from('orders').update({ status }).eq('id', id);
+  if (error) throw error;
+}
+
+export type PaymentReviewAction = 'aprovar' | 'recusar' | 'reabrir';
+
+/** Admin: confirma, recusa ou desfaz a conferência do pagamento. */
+export async function reviewPayment(orderId: string, action: PaymentReviewAction, note = '') {
+  const { error } = await supabase.rpc('review_payment', {
+    p_order_id: orderId,
+    p_action: action,
+    p_note: note,
+  });
   if (error) throw error;
 }
 

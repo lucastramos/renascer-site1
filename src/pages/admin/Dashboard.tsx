@@ -11,16 +11,18 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { CalendarDays, CircleDollarSign, Receipt, ShoppingBag, TriangleAlert } from 'lucide-react';
+import { ArrowRight, CalendarDays, CircleDollarSign, FileCheck2, Receipt, ShoppingBag, TriangleAlert } from 'lucide-react';
 import { StatusBadge } from '../../components/StatusBadge';
 import { Alert, ErrorState, LoadingState, PageHeader } from '../../components/ui';
 import { useAsync } from '../../hooks/useAsync';
 import { addDays, endOfDay, parseInputDate, startOfDay, startOfMonth, toInputDate } from '../../lib/dates';
 import { formatCurrency, formatNumber } from '../../lib/format';
 import { computeMetrics, fetchOrdersForMetrics, revenueBetween } from '../../services/metricsService';
+import { countProofsToReview } from '../../services/ordersService';
 
-const GOLD = '#D9A307';
-const INK = '#1F2328';
+const GOLD = '#E2B451';
+const BAR = '#C9962B';
+const TOOLTIP = { borderRadius: 12, borderColor: '#2B2B30', background: '#151517', color: '#F3EFE6' };
 const compactCurrency = (v: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', notation: 'compact' }).format(v);
 
@@ -58,6 +60,9 @@ export default function Dashboard() {
     };
   }, []);
 
+  // Comprovantes enviados pelos clientes que ainda não foram conferidos
+  const proofs = useAsync(countProofsToReview, []);
+
   // Métricas do período filtrado
   const range = useAsync(
     () => (rangeValid ? fetchOrdersForMetrics(fromDate, toDate) : Promise.resolve([])),
@@ -72,6 +77,21 @@ export default function Dashboard() {
   return (
     <div className="mx-auto max-w-6xl">
       <PageHeader title="Dashboard" subtitle="Métricas de vendas. Pedidos cancelados não entram no faturamento." />
+
+      {!!proofs.data && proofs.data > 0 && (
+        <Link
+          to="/admin/pedidos?pagamento=em_analise"
+          className="mb-6 flex items-center gap-3 rounded-2xl border border-blue-500/30 bg-blue-500/10 px-5 py-4 text-blue-200 transition hover:border-blue-500/40"
+        >
+          <FileCheck2 className="h-5 w-5 shrink-0" />
+          <span className="flex-1 text-sm">
+            <strong>{proofs.data}</strong> comprovante{proofs.data > 1 ? 's' : ''} de pagamento aguardando conferência
+          </span>
+          <span className="inline-flex items-center gap-1 text-sm font-semibold">
+            Conferir <ArrowRight className="h-4 w-4" />
+          </span>
+        </Link>
+      )}
 
       {fixed.error ? (
         <ErrorState message={fixed.error} onRetry={fixed.reload} />
@@ -124,12 +144,12 @@ export default function Dashboard() {
               <div className="h-72">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={metrics.daily} margin={{ top: 5, right: 10, left: 0, bottom: 0 }}>
-                    <CartesianGrid stroke="#EEF0F2" vertical={false} />
-                    <XAxis dataKey="label" tick={{ fontSize: 12, fill: '#5B6270' }} tickLine={false} axisLine={false} minTickGap={16} />
-                    <YAxis tickFormatter={compactCurrency} tick={{ fontSize: 12, fill: '#5B6270' }} tickLine={false} axisLine={false} width={70} />
+                    <CartesianGrid stroke="#2B2B30" vertical={false} />
+                    <XAxis dataKey="label" tick={{ fontSize: 12, fill: '#A7A196' }} tickLine={false} axisLine={false} minTickGap={16} />
+                    <YAxis tickFormatter={compactCurrency} tick={{ fontSize: 12, fill: '#A7A196' }} tickLine={false} axisLine={false} width={70} />
                     <Tooltip
                       formatter={(v, name) => (name === 'faturamento' ? [formatCurrency(Number(v)), 'Faturamento'] : [v, 'Pedidos'])}
-                      contentStyle={{ borderRadius: 12, borderColor: '#E5E7EB' }}
+                      contentStyle={TOOLTIP}
                     />
                     <Line type="monotone" dataKey="faturamento" stroke={GOLD} strokeWidth={2.5} dot={false} activeDot={{ r: 5 }} />
                   </LineChart>
@@ -144,11 +164,11 @@ export default function Dashboard() {
               <div className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={metrics.byCategory} margin={{ top: 5, right: 10, left: 0, bottom: 0 }}>
-                    <CartesianGrid stroke="#EEF0F2" vertical={false} />
-                    <XAxis dataKey="categoria" tick={{ fontSize: 12, fill: '#5B6270' }} tickLine={false} axisLine={false} />
-                    <YAxis tickFormatter={compactCurrency} tick={{ fontSize: 12, fill: '#5B6270' }} tickLine={false} axisLine={false} width={70} />
-                    <Tooltip formatter={(v) => [formatCurrency(Number(v)), 'Faturamento']} cursor={{ fill: '#FFF9E6' }} contentStyle={{ borderRadius: 12, borderColor: '#E5E7EB' }} />
-                    <Bar dataKey="faturamento" fill={INK} radius={[6, 6, 0, 0]} maxBarSize={56} />
+                    <CartesianGrid stroke="#2B2B30" vertical={false} />
+                    <XAxis dataKey="categoria" tick={{ fontSize: 12, fill: '#A7A196' }} tickLine={false} axisLine={false} />
+                    <YAxis tickFormatter={compactCurrency} tick={{ fontSize: 12, fill: '#A7A196' }} tickLine={false} axisLine={false} width={70} />
+                    <Tooltip formatter={(v) => [formatCurrency(Number(v)), 'Faturamento']} cursor={{ fill: 'rgba(226,180,81,0.08)' }} contentStyle={TOOLTIP} />
+                    <Bar dataKey="faturamento" fill={BAR} radius={[6, 6, 0, 0]} maxBarSize={56} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -162,7 +182,7 @@ export default function Dashboard() {
               ) : (
                 <table className="w-full">
                   <thead>
-                    <tr className="border-b border-gray-100">
+                    <tr className="border-b border-line">
                       <th className="th px-0">Produto</th>
                       <th className="th text-right">Qtd.</th>
                       <th className="th px-0 text-right">Faturamento</th>
@@ -170,7 +190,7 @@ export default function Dashboard() {
                   </thead>
                   <tbody>
                     {metrics.topProducts.map((p, i) => (
-                      <tr key={p.name} className="border-b border-gray-50 last:border-0">
+                      <tr key={p.name} className="border-b border-line/60 last:border-0">
                         <td className="td px-0">
                           <span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-brand-50 text-xs font-semibold text-brand-700">{i + 1}</span>
                           {p.name}
@@ -192,7 +212,7 @@ export default function Dashboard() {
                 <Link
                   key={s.status}
                   to={`/admin/pedidos?status=${encodeURIComponent(s.status)}&de=${from}&ate=${to}`}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-gray-200 px-3 py-2.5 transition hover:border-brand-300"
+                  className="flex items-center justify-between gap-2 rounded-xl border border-line px-3 py-2.5 transition hover:border-brand-300"
                 >
                   <StatusBadge status={s.status} />
                   <span className="font-semibold">{s.total}</span>

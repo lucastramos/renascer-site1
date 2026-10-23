@@ -128,3 +128,18 @@ Pedidos cancelados não entram no faturamento.
 
 **Pagamento online (futuro).** A tabela `orders` já tem `payment_status`, `payment_method` e `payment_reference`,
 e `src/services/paymentService.ts` descreve como integrar um provedor via Supabase Edge Function, sem expor chaves secretas.
+
+---
+
+## Atualização: comprovante de pagamento (PIX)
+
+1. Rode `supabase/002_comprovante_pagamento.sql` no SQL Editor do Supabase (uma vez).
+2. Adicione `VITE_PIX_KEY` e `VITE_PIX_NAME` no `.env` e na Vercel.
+
+Fluxo: o cliente paga via PIX e envia o comprovante na página do pedido → o proprietário confere no painel
+(Confirmar / Recusar) → só então o pedido pode ir para "Em produção". A trava também é aplicada no banco.
+
+## Visual da marca
+
+Tema preto e dourado. As artes dos serviços ficam em `public/servicos/` — para trocar por versões em alta
+resolução, substitua os arquivos mantendo os mesmos nomes.

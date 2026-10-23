@@ -2,7 +2,7 @@ export type Role = 'cliente' | 'admin';
 export type Category = 'banner' | 'adesivo' | 'impressao_3d';
 export type PricingType = 'm2' | 'orcamento';
 export type DeliveryMethod = 'entrega' | 'retirada';
-export type PaymentStatus = 'pendente' | 'pago' | 'reembolsado';
+export type PaymentStatus = 'pendente' | 'em_analise' | 'pago' | 'recusado' | 'reembolsado';
 
 export const ORDER_STATUSES = [
   'Recebido',
@@ -16,9 +16,16 @@ export const ORDER_STATUSES = [
 ] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
+/** Status que só podem ser usados depois do pagamento confirmado. */
+export const PRODUCTION_STATUSES: OrderStatus[] = ['Em produção', 'Pronto', 'Enviado', 'Concluído'];
+
+export const PAYMENT_STATUSES: PaymentStatus[] = ['pendente', 'em_analise', 'pago', 'recusado', 'reembolsado'];
+
 export const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = {
-  pendente: 'Pendente',
-  pago: 'Pago',
+  pendente: 'Aguardando pagamento',
+  em_analise: 'Comprovante em análise',
+  pago: 'Pagamento confirmado',
+  recusado: 'Comprovante recusado',
   reembolsado: 'Reembolsado',
 };
 
@@ -71,6 +78,11 @@ export interface Order {
   has_pending_quote: boolean;
   payment_status: PaymentStatus;
   payment_method: string | null;
+  payment_proof_path: string | null;
+  payment_proof_name: string | null;
+  payment_proof_uploaded_at: string | null;
+  payment_reviewed_at: string | null;
+  payment_note: string | null;
   created_at: string;
   updated_at: string;
   order_items?: OrderItem[];

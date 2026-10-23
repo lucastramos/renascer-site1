@@ -72,7 +72,7 @@ export default function Checkout() {
                 <label
                   key={o.value}
                   className={`flex cursor-pointer gap-3 rounded-xl border p-4 transition ${
-                    method === o.value ? 'border-brand-400 bg-brand-50 ring-1 ring-brand-400' : 'border-gray-200 hover:border-gray-300'
+                    method === o.value ? 'border-brand-400 bg-brand-50 ring-1 ring-brand-400' : 'border-line hover:border-line-strong'
                   }`}
                 >
                   <input
@@ -139,7 +139,7 @@ export default function Checkout() {
               );
             })}
           </ul>
-          <div className="flex items-baseline justify-between border-t border-gray-100 pt-4">
+          <div className="flex items-baseline justify-between border-t border-line pt-4">
             <span className="text-sm text-ink-soft">Total estimado</span>
             <span className="text-2xl font-semibold">{formatCurrency(total)}</span>
           </div>
@@ -149,7 +149,7 @@ export default function Checkout() {
             {submitting && <Spinner />}
             {submitting ? 'Enviando pedido...' : 'Confirmar pedido'}
           </button>
-          <p className="text-xs text-ink-soft">O pagamento é combinado com a equipe após a confirmação.</p>
+          <p className="text-xs text-ink-soft">Depois de confirmar, você paga via PIX e envia o comprovante na página do pedido.</p>
         </aside>
       </form>
     </div>

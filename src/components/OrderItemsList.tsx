@@ -13,7 +13,7 @@ export function OrderItemsList({
   renderPrice?: (item: OrderItem) => ReactNode;
 }) {
   return (
-    <ul className="divide-y divide-gray-100">
+    <ul className="divide-y divide-line">
       {items.map((item) => (
         <li key={item.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0 space-y-1">

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { ChevronRight, ClipboardList } from 'lucide-react';
+import { PaymentBadge } from '../components/PaymentBadge';
 import { StatusBadge } from '../components/StatusBadge';
 import { EmptyState, ErrorState, LoadingState, PageHeader } from '../components/ui';
 import { useAuth } from '../contexts/AuthContext';
@@ -14,7 +15,7 @@ export default function MyOrders() {
 
   return (
     <div className="container-page py-10">
-      <PageHeader title="Meus pedidos" subtitle="Acompanhe o andamento de cada pedido." />
+      <PageHeader title="Meus pedidos" subtitle="Acompanhe o andamento e o pagamento de cada pedido." />
       {loading ? (
         <LoadingState label="Carregando pedidos..." />
       ) : error ? (
@@ -34,6 +35,8 @@ export default function MyOrders() {
         <ul className="space-y-3">
           {data.map((o) => {
             const itemsCount = o.order_items?.length ?? 0;
+            const needsPayment =
+              o.status !== 'Cancelado' && !o.has_pending_quote && ['pendente', 'recusado'].includes(o.payment_status);
             return (
               <li key={o.id}>
                 <Link
@@ -44,17 +47,21 @@ export default function MyOrders() {
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold">Pedido {formatOrderCode(o.code)}</span>
                       <StatusBadge status={o.status} />
+                      {o.status !== 'Cancelado' && <PaymentBadge status={o.payment_status} short />}
                     </div>
                     <p className="mt-1 truncate text-sm text-ink-soft">
                       {formatDate(o.created_at)} · {itemsCount} {itemsCount === 1 ? 'item' : 'itens'} ·{' '}
                       {o.order_items?.map((i) => i.product_name).join(', ')}
                     </p>
+                    {needsPayment && (
+                      <p className="mt-1 text-sm font-medium text-brand-700">Envie o comprovante de pagamento →</p>
+                    )}
                   </div>
                   <div className="text-right">
                     <p className="font-semibold">{formatCurrency(o.total)}</p>
                     {o.has_pending_quote && <p className="text-xs text-brand-700">+ orçamento</p>}
                   </div>
-                  <ChevronRight className="h-5 w-5 shrink-0 text-gray-400" />
+                  <ChevronRight className="h-5 w-5 shrink-0 text-ink-faint" />
                 </Link>
               </li>
             );

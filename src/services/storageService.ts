@@ -42,3 +42,42 @@ export async function getArtDownloadUrl(path: string, fileName?: string | null) 
   if (error) throw error;
   return data.signedUrl;
 }
+
+// ---------------------------------------------------------------------
+// Comprovantes de pagamento
+// ---------------------------------------------------------------------
+
+export const PROOF_BUCKET = 'comprovantes';
+export const PROOF_MAX_MB = 10;
+export const PROOF_ACCEPT = '.pdf,.png,.jpg,.jpeg';
+const PROOF_TYPES: Record<string, string> = {
+  pdf: 'application/pdf',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+};
+
+export function validateProofFile(file: File): string | null {
+  const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
+  if (!PROOF_TYPES[ext]) return 'Envie o comprovante em PDF, PNG ou JPG.';
+  if (file.size > PROOF_MAX_MB * 1024 * 1024) return `O comprovante deve ter no máximo ${PROOF_MAX_MB} MB.`;
+  return null;
+}
+
+/** Envia o comprovante para o bucket privado, na pasta do cliente. */
+export async function uploadProof(userId: string, orderId: string, file: File): Promise<string> {
+  const ext = file.name.split('.').pop()?.toLowerCase() ?? 'pdf';
+  const path = `${userId}/${orderId}-${crypto.randomUUID()}.${ext}`;
+  const { error } = await supabase.storage
+    .from(PROOF_BUCKET)
+    .upload(path, file, { upsert: false, contentType: PROOF_TYPES[ext] ?? file.type });
+  if (error) throw error;
+  return path;
+}
+
+/** Link temporário (10 min) para visualizar o comprovante no navegador. */
+export async function getProofUrl(path: string) {
+  const { data, error } = await supabase.storage.from(PROOF_BUCKET).createSignedUrl(path, 600);
+  if (error) throw error;
+  return data.signedUrl;
+}

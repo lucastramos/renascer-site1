@@ -1,20 +1,29 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Mail, MessageCircle, Phone, Save } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Lock, Mail, MessageCircle, Phone, RotateCcw, Save, XCircle } from 'lucide-react';
 import { OrderItemsList } from '../../components/OrderItemsList';
 import { OrderTimeline } from '../../components/OrderTimeline';
+import { PaymentBadge } from '../../components/PaymentBadge';
+import { ProofViewButton } from '../../components/ProofViewButton';
 import { StatusBadge } from '../../components/StatusBadge';
 import { Alert, ErrorState, LoadingState, Spinner } from '../../components/ui';
 import { useAsync } from '../../hooks/useAsync';
 import { getErrorMessage } from '../../lib/errors';
 import { formatCurrency, formatDateTime, formatOrderCode, parseDecimal } from '../../lib/format';
 import { customerWhatsappNumber, whatsappLink } from '../../lib/whatsapp';
-import { getOrder, getOrderHistory, setItemSubtotal, updateOrder } from '../../services/ordersService';
-import { ORDER_STATUSES, PAYMENT_STATUS_LABEL, type OrderItem, type OrderStatus, type PaymentStatus } from '../../types';
+import {
+  getOrder,
+  getOrderHistory,
+  reviewPayment,
+  setItemSubtotal,
+  updateOrderStatus,
+  type PaymentReviewAction,
+} from '../../services/ordersService';
+import { ORDER_STATUSES, PRODUCTION_STATUSES, type Order, type OrderItem, type OrderStatus } from '../../types';
 import NotFound from '../NotFound';
 
 function ItemPriceEditor({ item, onSaved }: { item: OrderItem; onSaved: () => void }) {
-  const [value, setValue] = useState(item.subtotal != null ? String(item.subtotal).replace('.', ',') : '');
+  const [value, setValue] = useState(item.subtotal != null ? Number(item.subtotal).toFixed(2).replace('.', ',') : '');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -51,8 +60,131 @@ function ItemPriceEditor({ item, onSaved }: { item: OrderItem; onSaved: () => vo
           {saving ? <Spinner /> : <Save className="h-4 w-4" />}
         </button>
       </div>
-      {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
+      {error && <p className="mt-1 text-xs text-red-400">{error}</p>}
     </div>
+  );
+}
+
+/** Conferência do pagamento: ver comprovante, confirmar, recusar ou desfazer. */
+function PaymentReview({ order, onChanged }: { order: Order; onChanged: () => void }) {
+  const [rejecting, setRejecting] = useState(false);
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState<PaymentReviewAction | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const run = async (action: PaymentReviewAction, msg?: string) => {
+    if (msg && !confirm(msg)) return;
+    setBusy(action);
+    setError(null);
+    try {
+      await reviewPayment(order.id, action, action === 'recusar' ? note : '');
+      setRejecting(false);
+      setNote('');
+      onChanged();
+    } catch (e) {
+      setError(getErrorMessage(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const status = order.payment_status;
+  const canApprove = status !== 'pago' && status !== 'reembolsado' && !order.has_pending_quote && order.status !== 'Cancelado';
+
+  return (
+    <section className={`card space-y-4 ${status === 'em_analise' ? 'border-blue-500/40 ring-1 ring-blue-500/30' : ''}`}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-semibold">Pagamento</h2>
+        <PaymentBadge status={status} />
+      </div>
+
+      <div className="flex items-baseline justify-between text-sm">
+        <span className="text-ink-soft">Valor</span>
+        <span className="text-lg font-semibold">{formatCurrency(order.total)}</span>
+      </div>
+
+      {order.has_pending_quote && (
+        <Alert variant="warning">Defina o valor dos itens sob orçamento para liberar o pagamento do cliente.</Alert>
+      )}
+
+      {order.payment_proof_path ? (
+        <div className="space-y-2">
+          <ProofViewButton path={order.payment_proof_path} fileName={order.payment_proof_name} className="btn-secondary w-full" />
+          {order.payment_proof_uploaded_at && (
+            <p className="text-xs text-ink-soft">Enviado em {formatDateTime(order.payment_proof_uploaded_at)}</p>
+          )}
+        </div>
+      ) : (
+        status !== 'pago' && <p className="text-sm text-ink-soft">O cliente ainda não enviou o comprovante.</p>
+      )}
+
+      {status === 'pago' && order.payment_reviewed_at && (
+        <p className="text-sm text-green-400">Confirmado em {formatDateTime(order.payment_reviewed_at)}.</p>
+      )}
+      {status === 'recusado' && order.payment_note && (
+        <p className="text-sm text-red-300">Recusado: {order.payment_note}</p>
+      )}
+
+      {error && <Alert variant="error">{error}</Alert>}
+
+      {rejecting ? (
+        <div className="space-y-2">
+          <label className="label" htmlFor="reject-note">Motivo da recusa (o cliente vai ver)</label>
+          <textarea
+            id="reject-note"
+            className="input min-h-[70px]"
+            placeholder="Ex.: valor diferente do total, comprovante ilegível..."
+            value={note}
+            maxLength={300}
+            onChange={(e) => setNote(e.target.value)}
+          />
+          <div className="flex gap-2">
+            <button type="button" className="btn-danger flex-1" disabled={busy !== null || !note.trim()} onClick={() => run('recusar')}>
+              {busy === 'recusar' ? <Spinner /> : <XCircle className="h-4 w-4" />} Recusar
+            </button>
+            <button type="button" className="btn-ghost" onClick={() => setRejecting(false)}>
+              Voltar
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-2">
+          {canApprove && (
+            <button
+              type="button"
+              className="btn w-full bg-green-600 text-white hover:bg-green-700"
+              disabled={busy !== null}
+              onClick={() =>
+                run(
+                  'aprovar',
+                  order.payment_proof_path
+                    ? undefined
+                    : 'O cliente não enviou comprovante. Confirmar que o pagamento foi recebido por outro meio?',
+                )
+              }
+            >
+              {busy === 'aprovar' ? <Spinner /> : <CheckCircle2 className="h-4 w-4" />}
+              {order.payment_proof_path ? 'Confirmar pagamento' : 'Marcar como pago'}
+            </button>
+          )}
+          {status === 'em_analise' && (
+            <button type="button" className="btn-danger w-full" disabled={busy !== null} onClick={() => setRejecting(true)}>
+              <XCircle className="h-4 w-4" /> Recusar comprovante
+            </button>
+          )}
+          {status === 'pago' && (
+            <button
+              type="button"
+              className="btn-ghost w-full"
+              disabled={busy !== null}
+              onClick={() => run('reabrir', 'Desfazer a confirmação deste pagamento?')}
+            >
+              {busy === 'reabrir' ? <Spinner /> : <RotateCcw className="h-4 w-4" />} Desfazer confirmação
+            </button>
+          )}
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -64,15 +196,11 @@ export default function AdminOrderDetail() {
   }, [id]);
 
   const [status, setStatus] = useState<OrderStatus>('Recebido');
-  const [payment, setPayment] = useState<PaymentStatus>('pendente');
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   useEffect(() => {
-    if (data?.order) {
-      setStatus(data.order.status);
-      setPayment(data.order.payment_status);
-    }
+    if (data?.order) setStatus(data.order.status);
   }, [data?.order]);
 
   if (loading && !data) return <LoadingState label="Carregando pedido..." />;
@@ -80,7 +208,7 @@ export default function AdminOrderDetail() {
   if (!data?.order) return <NotFound />;
 
   const { order, history } = data;
-  const changed = status !== order.status || payment !== order.payment_status;
+  const paid = order.payment_status === 'pago';
   const customerWa = whatsappLink(
     `Olá${order.profiles?.full_name ? `, ${order.profiles.full_name.split(' ')[0]}` : ''}! Sobre o seu pedido ${formatOrderCode(order.code)}: `,
     customerWhatsappNumber(order.profiles?.phone),
@@ -90,8 +218,8 @@ export default function AdminOrderDetail() {
     setSaving(true);
     setFeedback(null);
     try {
-      await updateOrder(order.id, { status, payment_status: payment });
-      setFeedback({ type: 'success', text: 'Pedido atualizado.' });
+      await updateOrderStatus(order.id, status);
+      setFeedback({ type: 'success', text: 'Status atualizado.' });
       reload();
     } catch (e) {
       setFeedback({ type: 'error', text: getErrorMessage(e) });
@@ -109,6 +237,7 @@ export default function AdminOrderDetail() {
       <div className="mb-6 flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-semibold tracking-tight">Pedido {formatOrderCode(order.code)}</h1>
         <StatusBadge status={order.status} />
+        <PaymentBadge status={order.payment_status} short />
         <span className="text-sm text-ink-soft">{formatDateTime(order.created_at)}</span>
       </div>
 
@@ -126,7 +255,7 @@ export default function AdminOrderDetail() {
                 )
               }
             />
-            <div className="flex items-baseline justify-between border-t border-gray-100 pt-4">
+            <div className="flex items-baseline justify-between border-t border-line pt-4">
               <span className="text-sm text-ink-soft">Total</span>
               <span className="text-xl font-semibold">{formatCurrency(order.total)}</span>
             </div>
@@ -151,27 +280,32 @@ export default function AdminOrderDetail() {
         </div>
 
         <aside className="space-y-6">
+          <PaymentReview order={order} onChanged={reload} />
+
           <section className="card space-y-4">
-            <h2 className="font-semibold">Atualizar pedido</h2>
+            <h2 className="font-semibold">Status do pedido</h2>
             <div>
               <label className="label" htmlFor="status">Status</label>
               <select id="status" className="input" value={status} onChange={(e) => setStatus(e.target.value as OrderStatus)}>
-                {ORDER_STATUSES.map((s) => (
-                  <option key={s} value={s}>{s}</option>
-                ))}
+                {ORDER_STATUSES.map((s) => {
+                  const locked = !paid && PRODUCTION_STATUSES.includes(s) && s !== order.status;
+                  return (
+                    <option key={s} value={s} disabled={locked}>
+                      {s}{locked ? ' — confirme o pagamento' : ''}
+                    </option>
+                  );
+                })}
               </select>
-            </div>
-            <div>
-              <label className="label" htmlFor="payment">Pagamento</label>
-              <select id="payment" className="input" value={payment} onChange={(e) => setPayment(e.target.value as PaymentStatus)}>
-                {(Object.keys(PAYMENT_STATUS_LABEL) as PaymentStatus[]).map((p) => (
-                  <option key={p} value={p}>{PAYMENT_STATUS_LABEL[p]}</option>
-                ))}
-              </select>
+              {!paid && (
+                <p className="mt-2 flex items-start gap-1.5 text-xs text-ink-soft">
+                  <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                  "Em produção" e as etapas seguintes ficam liberadas depois que o pagamento for confirmado.
+                </p>
+              )}
             </div>
             {feedback && <Alert variant={feedback.type}>{feedback.text}</Alert>}
-            <button type="button" className="btn-primary w-full" onClick={handleSave} disabled={!changed || saving}>
-              {saving && <Spinner />} Salvar alterações
+            <button type="button" className="btn-primary w-full" onClick={handleSave} disabled={status === order.status || saving}>
+              {saving && <Spinner />} Salvar status
             </button>
           </section>
 

@@ -31,7 +31,7 @@ export default function Cart() {
     <div className="container-page py-10">
       <PageHeader title="Carrinho" subtitle={`${items.length} ${items.length === 1 ? 'item' : 'itens'}`} />
       <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
-        <ul className="card divide-y divide-gray-100 p-0">
+        <ul className="card divide-y divide-line p-0">
           {items.map((item) => {
             const sub = calcSubtotal(item.product, item.width_m, item.height_m, item.quantity);
             const area = calcArea(item.width_m, item.height_m);
@@ -62,7 +62,7 @@ export default function Cart() {
                   ) : (
                     <span className="text-sm font-medium text-brand-700">Sob orçamento</span>
                   )}
-                  <button type="button" className="btn-ghost px-2 py-1.5 text-red-600 hover:bg-red-50 hover:text-red-700" onClick={() => removeItem(item.localId)}>
+                  <button type="button" className="btn-ghost px-2 py-1.5 text-red-400 hover:bg-red-500/10 hover:text-red-300" onClick={() => removeItem(item.localId)}>
                     <Trash2 className="h-4 w-4" /> Remover
                   </button>
                 </div>

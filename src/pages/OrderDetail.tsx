@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, MessageCircle, XCircle } from 'lucide-react';
 import { OrderItemsList } from '../components/OrderItemsList';
 import { OrderTimeline } from '../components/OrderTimeline';
+import { PaymentCard } from '../components/PaymentCard';
 import { StatusBadge } from '../components/StatusBadge';
 import { Alert, ErrorState, LoadingState, Spinner } from '../components/ui';
 import { useAsync } from '../hooks/useAsync';
@@ -10,7 +11,6 @@ import { getErrorMessage } from '../lib/errors';
 import { formatCurrency, formatDateTime, formatOrderCode } from '../lib/format';
 import { buildOrderSummary, whatsappLink } from '../lib/whatsapp';
 import { cancelMyOrder, getOrder, getOrderHistory } from '../services/ordersService';
-import { PAYMENT_STATUS_LABEL } from '../types';
 import NotFound from './NotFound';
 
 export default function OrderDetail() {
@@ -25,7 +25,7 @@ export default function OrderDetail() {
     return { order, history };
   }, [id]);
 
-  if (loading) return <LoadingState label="Carregando pedido..." />;
+  if (loading && !data) return <LoadingState label="Carregando pedido..." />;
   if (error)
     return (
       <div className="container-page py-10">
@@ -36,6 +36,7 @@ export default function OrderDetail() {
 
   const { order, history } = data;
   const waLink = whatsappLink(buildOrderSummary(order));
+  const canCancel = order.status === 'Recebido' && ['pendente', 'recusado'].includes(order.payment_status);
 
   const handleCancel = async () => {
     if (!confirm('Deseja realmente cancelar este pedido?')) return;
@@ -62,8 +63,9 @@ export default function OrderDetail() {
           <Alert variant="success">
             <p className="font-semibold">Pedido {formatOrderCode(order.code)} recebido!</p>
             <p className="mt-1">
-              Acompanhe o status por aqui.
-              {waLink && ' Se quiser agilizar, envie o resumo pelo WhatsApp.'}
+              {order.has_pending_quote
+                ? 'Vamos calcular os itens sob orçamento e liberar o pagamento aqui nesta página.'
+                : 'Faça o pagamento e envie o comprovante logo abaixo para o pedido entrar em produção.'}
             </p>
           </Alert>
         </div>
@@ -79,11 +81,11 @@ export default function OrderDetail() {
         </div>
         <div className="flex flex-wrap gap-2">
           {waLink && (
-            <a href={waLink} target="_blank" rel="noopener noreferrer" className="btn-primary">
+            <a href={waLink} target="_blank" rel="noopener noreferrer" className="btn-secondary">
               <MessageCircle className="h-4 w-4" /> Enviar resumo via WhatsApp
             </a>
           )}
-          {order.status === 'Recebido' && (
+          {canCancel && (
             <button type="button" className="btn-danger" onClick={handleCancel} disabled={canceling}>
               {canceling ? <Spinner /> : <XCircle className="h-4 w-4" />} Cancelar pedido
             </button>
@@ -99,10 +101,12 @@ export default function OrderDetail() {
 
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <div className="space-y-6">
+          <PaymentCard order={order} onChanged={reload} />
+
           <section className="card">
             <h2 className="font-semibold">Itens</h2>
             <OrderItemsList items={order.order_items ?? []} />
-            <div className="flex items-baseline justify-between border-t border-gray-100 pt-4">
+            <div className="flex items-baseline justify-between border-t border-line pt-4">
               <span className="text-sm text-ink-soft">Total</span>
               <span className="text-xl font-semibold">{formatCurrency(order.total)}</span>
             </div>
@@ -119,10 +123,6 @@ export default function OrderDetail() {
               <p className="text-ink-soft">Recebimento</p>
               <p>{order.delivery_method === 'entrega' ? 'Entrega' : 'Retirada no local'}</p>
               {order.delivery_address && <p className="text-ink-soft">{order.delivery_address}</p>}
-            </div>
-            <div>
-              <p className="text-ink-soft">Pagamento</p>
-              <p>{PAYMENT_STATUS_LABEL[order.payment_status]}</p>
             </div>
             {order.notes && (
               <div>

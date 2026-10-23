@@ -180,7 +180,7 @@ export function ProductConfigurator({ product }: { product: Product }) {
         />
       </div>
 
-      <div className="flex flex-col gap-3 rounded-xl bg-gray-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-xl bg-muted p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="text-sm">
           {needsSize && area != null && <p className="text-ink-soft">Área: {formatArea(area)}</p>}
           <p className="text-base font-semibold">

@@ -4,25 +4,36 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Amarelo ouro — cor de destaque
-        brand: {
-          50: '#FFF9E6',
-          100: '#FEF0C3',
-          200: '#FDE18A',
-          300: '#F9CD4B',
-          400: '#F2BA1F',
-          500: '#D9A307',
-          600: '#B38502',
-          700: '#8A6603',
-        },
-        // Grafite — texto
+        // Superfícies (tema escuro da marca)
+        canvas: '#0B0B0C',
+        panel: '#151517',
+        muted: '#1D1D20',
+        line: '#2B2B30',
+        'line-strong': '#3B3B41',
+        // Texto
         ink: {
-          DEFAULT: '#1F2328',
-          soft: '#5B6270',
+          DEFAULT: '#F3EFE6',
+          soft: '#A7A196',
+          faint: '#6E6A63',
+        },
+        // Dourado — cor de destaque (tons claros = texto, tons escuros = fundos suaves)
+        brand: {
+          50: '#211B0D',
+          100: '#2D2510',
+          200: '#4D3E18',
+          300: '#8C6C24',
+          400: '#D9AE45',
+          500: '#E8C463',
+          600: '#E6C066',
+          700: '#F0D58C',
         },
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+        display: ['Montserrat', 'Inter', 'system-ui', 'sans-serif'],
+      },
+      boxShadow: {
+        gold: '0 10px 40px -12px rgba(217, 174, 69, 0.45)',
       },
     },
   },

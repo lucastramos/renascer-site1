@@ -15,7 +15,7 @@ const LINKS = [
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   `rounded-lg px-3 py-2 text-sm font-medium transition ${
-    isActive ? 'bg-brand-50 text-ink' : 'text-ink-soft hover:bg-gray-100 hover:text-ink'
+    isActive ? 'bg-brand-400/10 text-brand-700' : 'text-ink-soft hover:bg-muted hover:text-ink'
   }`;
 
 export function Header() {
@@ -33,7 +33,7 @@ export function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-gray-200 bg-white/90 backdrop-blur">
+    <header className="sticky top-0 z-30 border-b border-line bg-canvas/85 backdrop-blur">
       <div className="container-page flex h-16 items-center justify-between gap-4">
         <Logo />
 
@@ -54,7 +54,7 @@ export function Header() {
           <Link to="/carrinho" className="btn-ghost relative px-3" aria-label={`Carrinho (${count} itens)`}>
             <ShoppingCart className="h-5 w-5" />
             {count > 0 && (
-              <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-400 px-1 text-[11px] font-semibold text-ink">
+              <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-gold px-1 text-[11px] font-bold text-black">
                 {count}
               </span>
             )}
@@ -82,7 +82,7 @@ export function Header() {
       </div>
 
       {open && (
-        <nav className="border-t border-gray-200 bg-white lg:hidden" aria-label="Menu móvel">
+        <nav className="border-t border-line bg-panel lg:hidden" aria-label="Menu móvel">
           <div className="container-page flex flex-col gap-1 py-3">
             {LINKS.map((l) => (
               <NavLink key={l.to} to={l.to} end={l.end} className={linkClass}>
@@ -94,7 +94,7 @@ export function Header() {
                 Painel do proprietário
               </NavLink>
             )}
-            <div className="mt-2 border-t border-gray-100 pt-3">
+            <div className="mt-2 border-t border-line pt-3">
               {session ? (
                 <button type="button" onClick={handleSignOut} className="btn-secondary w-full">
                   <LogOut className="h-4 w-4" /> Sair

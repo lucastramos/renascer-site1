@@ -12,7 +12,7 @@ const LINKS = [
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   `flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium transition ${
-    isActive ? 'bg-brand-400 text-ink' : 'text-ink-soft hover:bg-gray-100 hover:text-ink'
+    isActive ? 'bg-gold font-semibold text-black' : 'text-ink-soft hover:bg-muted hover:text-ink'
   }`;
 
 export default function AdminLayout() {
@@ -21,7 +21,7 @@ export default function AdminLayout() {
 
   return (
     <div className="min-h-screen md:flex">
-      <aside className="border-b border-gray-200 bg-white md:sticky md:top-0 md:flex md:h-screen md:w-64 md:flex-col md:border-b-0 md:border-r">
+      <aside className="border-b border-line bg-panel md:sticky md:top-0 md:flex md:h-screen md:w-64 md:flex-col md:border-b-0 md:border-r">
         <div className="flex h-16 items-center justify-between px-4 md:px-5">
           <Logo to="/admin" />
         </div>
@@ -32,7 +32,7 @@ export default function AdminLayout() {
             </NavLink>
           ))}
         </nav>
-        <div className="hidden space-y-1 border-t border-gray-100 p-3 md:block">
+        <div className="hidden space-y-1 border-t border-line p-3 md:block">
           <p className="truncate px-3 pb-2 text-xs text-ink-soft">{profile?.full_name ?? profile?.email}</p>
           <NavLink to="/" className={linkClass({ isActive: false })}>
             <ExternalLink className="h-4 w-4" /> Ver loja

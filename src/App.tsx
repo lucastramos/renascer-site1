@@ -3,9 +3,9 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { PublicLayout } from './components/PublicLayout';
 import { LoadingState } from './components/ui';
+import { isSupabaseConfigured } from './lib/supabase';
 import { AuthProvider } from './contexts/AuthContext';
 import { CartProvider } from './contexts/CartContext';
-import { isSupabaseConfigured } from './lib/supabase';
 import Cart from './pages/Cart';
 import Checkout from './pages/Checkout';
 import Contact from './pages/Contact';
@@ -33,10 +33,10 @@ function MissingConfig() {
       <div className="card">
         <h1 className="text-xl font-semibold">Configuração pendente</h1>
         <p className="mt-2 text-sm text-ink-soft">
-          Crie o arquivo <code className="rounded bg-gray-100 px-1">.env</code> a partir do{' '}
-          <code className="rounded bg-gray-100 px-1">.env.example</code> e preencha{' '}
-          <code className="rounded bg-gray-100 px-1">VITE_SUPABASE_URL</code> e{' '}
-          <code className="rounded bg-gray-100 px-1">VITE_SUPABASE_ANON_KEY</code>. Depois reinicie o servidor.
+          Crie o arquivo <code className="rounded bg-muted px-1">.env</code> a partir do{' '}
+          <code className="rounded bg-muted px-1">.env.example</code> e preencha{' '}
+          <code className="rounded bg-muted px-1">VITE_SUPABASE_URL</code> e{' '}
+          <code className="rounded bg-muted px-1">VITE_SUPABASE_ANON_KEY</code>. Depois reinicie o servidor.
         </p>
       </div>
     </div>
@@ -45,7 +45,6 @@ function MissingConfig() {
 
 export default function App() {
   if (!isSupabaseConfigured) return <MissingConfig />;
-
   return (
     <BrowserRouter>
       <AuthProvider>

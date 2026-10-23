@@ -17,7 +17,7 @@ export function LoadingState({ label = 'Carregando...' }: { label?: string }) {
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
     <div className="card flex flex-col items-center gap-3 py-12 text-center" role="alert">
-      <AlertCircle className="h-8 w-8 text-red-500" />
+      <AlertCircle className="h-8 w-8 text-red-400" />
       <p className="max-w-md text-sm text-ink-soft">{message}</p>
       {onRetry && (
         <button type="button" className="btn-secondary" onClick={onRetry}>
@@ -41,7 +41,7 @@ export function EmptyState({
 }) {
   return (
     <div className="card flex flex-col items-center gap-3 py-14 text-center">
-      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-brand-600">
+      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-400/10 text-brand-600">
         {icon ?? <Inbox className="h-6 w-6" />}
       </div>
       <h3 className="text-base font-semibold">{title}</h3>
@@ -55,7 +55,7 @@ export function PageHeader({ title, subtitle, action }: { title: string; subtitl
   return (
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
+        <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-ink-soft">{subtitle}</p>}
       </div>
       {action}
@@ -64,10 +64,10 @@ export function PageHeader({ title, subtitle, action }: { title: string; subtitl
 }
 
 const ALERT_STYLES = {
-  info: { box: 'border-blue-200 bg-blue-50 text-blue-800', Icon: Info },
-  success: { box: 'border-green-200 bg-green-50 text-green-800', Icon: CheckCircle2 },
-  warning: { box: 'border-brand-300 bg-brand-50 text-brand-700', Icon: TriangleAlert },
-  error: { box: 'border-red-200 bg-red-50 text-red-700', Icon: AlertCircle },
+  info: { box: 'border-blue-500/30 bg-blue-500/10 text-blue-200', Icon: Info },
+  success: { box: 'border-green-500/30 bg-green-500/10 text-green-200', Icon: CheckCircle2 },
+  warning: { box: 'border-brand-400/40 bg-brand-400/10 text-brand-700', Icon: TriangleAlert },
+  error: { box: 'border-red-500/30 bg-red-500/10 text-red-200', Icon: AlertCircle },
 };
 
 export function Alert({

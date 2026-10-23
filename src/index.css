@@ -3,8 +3,19 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    color-scheme: dark;
+  }
   body {
-    @apply bg-gray-50 font-sans text-ink antialiased;
+    @apply bg-canvas font-sans text-ink antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display;
+  }
+  ::selection {
+    @apply bg-brand-400 text-black;
   }
 }
 
@@ -13,28 +24,31 @@
     @apply mx-auto w-full max-w-6xl px-4 sm:px-6;
   }
   .card {
-    @apply rounded-2xl border border-gray-200 bg-white p-5 shadow-sm;
+    @apply rounded-2xl border border-line bg-panel p-5;
   }
   .btn {
     @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition
-      focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2
-      disabled:cursor-not-allowed disabled:opacity-60;
+      focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas
+      disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primary {
-    @apply btn bg-brand-400 text-ink hover:bg-brand-500;
+    @apply btn bg-gold font-semibold text-black shadow-gold hover:brightness-110;
   }
   .btn-secondary {
-    @apply btn border border-gray-300 bg-white text-ink hover:bg-gray-50;
+    @apply btn border border-line-strong bg-panel text-ink hover:border-brand-300 hover:bg-muted;
+  }
+  .btn-outline-gold {
+    @apply btn border border-brand-400/70 font-semibold text-brand-700 hover:bg-brand-400 hover:text-black;
   }
   .btn-ghost {
-    @apply btn text-ink-soft hover:bg-gray-100 hover:text-ink;
+    @apply btn text-ink-soft hover:bg-muted hover:text-ink;
   }
   .btn-danger {
-    @apply btn border border-red-200 bg-white text-red-600 hover:bg-red-50;
+    @apply btn border border-red-500/30 bg-panel text-red-400 hover:bg-red-500/10;
   }
   .input {
-    @apply w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-gray-400
-      focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-200 disabled:bg-gray-100;
+    @apply w-full rounded-xl border border-line-strong bg-muted px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-faint
+      focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-400/25 disabled:opacity-50;
   }
   .label {
     @apply mb-1.5 block text-sm font-medium text-ink;
@@ -44,5 +58,27 @@
   }
   .td {
     @apply px-4 py-3 text-sm text-ink;
+  }
+  .eyebrow {
+    @apply font-display text-xs font-semibold uppercase tracking-[0.2em] text-brand-600;
+  }
+}
+
+@layer utilities {
+  /* Dourado metálico, como nas artes da marca */
+  .bg-gold {
+    background-image: linear-gradient(180deg, #f6dc8b 0%, #dcab45 50%, #b9862c 100%);
+  }
+  .text-gold {
+    background-image: linear-gradient(180deg, #fbe7a6 0%, #e2b451 48%, #a6741f 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .border-gold-gradient {
+    border: 1px solid transparent;
+    background:
+      linear-gradient(#151517, #151517) padding-box,
+      linear-gradient(135deg, #f6dc8b, #8c6c24 60%, #2b2b30) border-box;
   }
 }
