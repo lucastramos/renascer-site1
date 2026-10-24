@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { FileUp, ShoppingCart } from 'lucide-react';
+import { FileUp, ShoppingCart, TriangleAlert } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useCart } from '../contexts/CartContext';
 import { getErrorMessage } from '../lib/errors';
@@ -165,6 +165,11 @@ export function ProductConfigurator({ product }: { product: Product }) {
           </label>
         </div>
       </div>
+
+      <p className="flex items-center gap-2 rounded-lg border border-brand-400/30 bg-brand-400/10 px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-brand-700">
+        <TriangleAlert className="h-3.5 w-3.5 shrink-0" aria-hidden />
+        Verifique a qualidade da imagem antes de enviar o pagamento!
+      </p>
 
       <div>
         <label className="label" htmlFor={`n-${product.id}`}>
