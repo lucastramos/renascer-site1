@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
+import type { PriceTier } from '../lib/pricing';
 import type { Profile } from '../types';
 
 export interface SignUpInput {
@@ -17,6 +18,8 @@ interface AuthContextValue {
   isAdmin: boolean;
   /** % de desconto do lojista aprovado (0 para os demais). */
   resellerDiscount: number;
+  /** Faixa de preço de quem está logado (comum ou lojista). */
+  priceTier: PriceTier;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (input: SignUpInput) => Promise<{ needsConfirmation: boolean }>;
   signOut: () => Promise<void>;
@@ -65,6 +68,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loading: sessionLoading || (userId !== null && profileFor !== userId),
       isAdmin: profile?.role === 'admin',
       resellerDiscount: profile?.reseller_status === 'aprovado' ? Number(profile.reseller_discount ?? 0) : 0,
+      priceTier: {
+        reseller: profile?.reseller_status === 'aprovado',
+        discount: profile?.reseller_status === 'aprovado' ? Number(profile.reseller_discount ?? 0) : 0,
+      },
       async signIn(email, password) {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;

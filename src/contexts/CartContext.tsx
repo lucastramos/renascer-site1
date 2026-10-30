@@ -19,7 +19,7 @@ const CartContext = createContext<CartContextValue | undefined>(undefined);
 const storageKey = (userId: string | null) => `grafica:cart:${userId ?? 'visitante'}`;
 
 export function CartProvider({ children }: { children: ReactNode }) {
-  const { session, resellerDiscount } = useAuth();
+  const { session, priceTier } = useAuth();
   const userId = session?.user.id ?? null;
   const [items, setItems] = useState<CartItem[]>([]);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
@@ -46,7 +46,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [items, loadedKey, userId]);
 
   const value = useMemo<CartContextValue>(() => {
-    const { total, hasQuote } = cartSummary(items, resellerDiscount);
+    const { total, hasQuote } = cartSummary(items, priceTier);
     return {
       items,
       count: items.length,
@@ -61,7 +61,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         }),
       clear: () => setItems([]),
     };
-  }, [items, resellerDiscount]);
+  }, [items, priceTier.reseller, priceTier.discount]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

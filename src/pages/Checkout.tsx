@@ -17,7 +17,7 @@ const OPTIONS: { value: DeliveryMethod; label: string; description: string; icon
 
 export default function Checkout() {
   const { items, total, hasQuote, clear } = useCart();
-  const { resellerDiscount } = useAuth();
+  const { priceTier } = useAuth();
   const navigate = useNavigate();
   const [method, setMethod] = useState<DeliveryMethod>('retirada');
   const [address, setAddress] = useState('');
@@ -130,7 +130,7 @@ export default function Checkout() {
           <h2 className="font-semibold">Resumo do pedido</h2>
           <ul className="space-y-2 text-sm">
             {items.map((i) => {
-              const sub = calcSubtotal(i.product, i.width_m, i.height_m, i.quantity, resellerDiscount);
+              const sub = calcSubtotal(i.product, i.width_m, i.height_m, i.quantity, priceTier);
               return (
                 <li key={i.localId} className="flex justify-between gap-3">
                   <span className="text-ink-soft">

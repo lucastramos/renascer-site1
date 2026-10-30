@@ -4,7 +4,7 @@ import type { Category, Product } from '../types';
 export type ProductInput = Pick<
   Product,
   'name' | 'category' | 'description' | 'pricing_type' | 'price_per_m2' | 'active'
->;
+> & { reseller_price_per_m2?: number | null };
 
 export async function listProducts(opts: { category?: Category; includeInactive?: boolean } = {}) {
   let query = supabase.from('products').select('*').order('name');

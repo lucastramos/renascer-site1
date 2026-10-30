@@ -60,6 +60,8 @@ export interface Product {
   description: string | null;
   pricing_type: PricingType;
   price_per_m2: number | null;
+  /** Preço por m² para lojistas aprovados (vazio = usa o % de desconto do lojista). */
+  reseller_price_per_m2?: number | null;
   active: boolean;
   created_at: string;
 }
@@ -100,6 +102,8 @@ export interface Order {
   payment_note: string | null;
   /** Desconto de lojista aplicado no pedido (%). */
   discount_percent?: number;
+  /** Pedido feito por lojista aprovado. */
+  reseller_order?: boolean;
   created_at: string;
   updated_at: string;
   order_items?: OrderItem[];

@@ -13,7 +13,7 @@ import { Alert, Spinner } from './ui';
 const MAX_DIMENSION_M = 100;
 
 export function ProductConfigurator({ product }: { product: Product }) {
-  const { session, resellerDiscount } = useAuth();
+  const { session, priceTier } = useAuth();
   const { addItem } = useCart();
   const navigate = useNavigate();
   const location = useLocation();
@@ -35,8 +35,9 @@ export function ProductConfigurator({ product }: { product: Product }) {
   const validW = Number.isFinite(w) && w > 0 ? w : null;
   const validH = Number.isFinite(h) && h > 0 ? h : null;
   const area = calcArea(validW, validH);
-  const subtotal = calcSubtotal(product, validW, validH, Number.isInteger(qty) ? qty : 0, resellerDiscount);
-  const discounted = priced && resellerDiscount > 0;
+  const subtotal = calcSubtotal(product, validW, validH, Number.isInteger(qty) ? qty : 0, priceTier);
+  const myUnit = unitPrice(product, priceTier);
+  const discounted = priced && priceTier.reseller && myUnit != null && myUnit < Number(product.price_per_m2);
 
   const handleFile = (f: File | null) => {
     setError(null);
@@ -106,11 +107,11 @@ export function ProductConfigurator({ product }: { product: Product }) {
             <span className="block text-xs text-ink-faint line-through">{formatCurrency(product.price_per_m2)}/m²</span>
           )}
           <span className="inline-block rounded-full bg-brand-50 px-3 py-1 text-sm font-medium text-brand-700">
-            {priced ? `${formatCurrency(unitPrice(product, resellerDiscount))}/m²` : 'Sob orçamento'}
+            {priced ? `${formatCurrency(myUnit)}/m²` : 'Sob orçamento'}
           </span>
           {discounted && (
             <span className="mt-1 block text-[11px] font-semibold uppercase tracking-wide text-green-700">
-              Preço lojista −{resellerDiscount}%
+              Preço de lojista
             </span>
           )}
         </div>

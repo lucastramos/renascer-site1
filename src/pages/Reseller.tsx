@@ -7,7 +7,7 @@ import { getErrorMessage } from '../lib/errors';
 import { requestReseller } from '../services/resellerService';
 
 const BENEFITS = [
-  { icon: BadgePercent, title: 'Desconto automático', text: 'Depois de aprovado, os produtos com preço por m² já aparecem com o seu desconto.' },
+  { icon: BadgePercent, title: 'Preço de lojista', text: 'Depois de aprovado, os produtos com preço por m² já aparecem com o preço especial de revenda.' },
   { icon: Tags, title: 'Mesmo pedido online', text: 'Você configura, envia a arte e paga do mesmo jeito, só que pagando menos.' },
   { icon: Clock, title: 'Acompanhamento', text: 'Veja o status de cada pedido em "Meus Pedidos", do pagamento à entrega.' },
 ];
@@ -84,7 +84,10 @@ export default function Reseller() {
       <div className="space-y-4">
         <Alert variant="success">
           <p className="font-semibold">Você é lojista{profile?.company_name ? ` — ${profile.company_name}` : ''}!</p>
-          <p className="mt-1">Seu desconto de <strong>{Number(profile?.reseller_discount ?? 0)}%</strong> já é aplicado nos pedidos online.</p>
+          <p className="mt-1">
+            Os preços de lojista já aparecem nos produtos do site
+            {Number(profile?.reseller_discount ?? 0) > 0 && <> (com desconto de <strong>{Number(profile?.reseller_discount)}%</strong> onde não há preço de lojista)</>}.
+          </p>
         </Alert>
         <Link to="/produtos/banners" className="btn-primary w-full py-3">Fazer um pedido</Link>
       </div>

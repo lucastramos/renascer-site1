@@ -259,10 +259,11 @@ export default function AdminOrderDetail() {
               <span className="text-sm text-ink-soft">Total</span>
               <span className="text-xl font-semibold">{formatCurrency(order.total)}</span>
             </div>
-            {!!order.discount_percent && Number(order.discount_percent) > 0 && (
+            {(order.reseller_order || Number(order.discount_percent ?? 0) > 0) && (
               <p className="mt-2 text-sm font-medium text-green-700">
-                Pedido de lojista: −{Number(order.discount_percent)}% já aplicado nos itens por m².
-                {order.has_pending_quote && ' Considere o desconto ao definir o valor do orçamento.'}
+                Pedido de lojista: preços de lojista já aplicados nos itens por m²
+                {Number(order.discount_percent ?? 0) > 0 && ` (desconto do cadastro: ${Number(order.discount_percent)}%)`}.
+                {order.has_pending_quote && ' Considere a condição de lojista ao definir o valor do orçamento.'}
               </p>
             )}
             {order.has_pending_quote && (

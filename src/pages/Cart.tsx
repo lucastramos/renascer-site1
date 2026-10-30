@@ -9,7 +9,7 @@ import { calcArea, calcSubtotal } from '../lib/pricing';
 
 export default function Cart() {
   const { items, total, hasQuote, removeItem } = useCart();
-  const { resellerDiscount } = useAuth();
+  const { priceTier } = useAuth();
 
   if (items.length === 0) {
     return (
@@ -35,7 +35,7 @@ export default function Cart() {
       <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
         <ul className="card divide-y divide-line p-0">
           {items.map((item) => {
-            const sub = calcSubtotal(item.product, item.width_m, item.height_m, item.quantity, resellerDiscount);
+            const sub = calcSubtotal(item.product, item.width_m, item.height_m, item.quantity, priceTier);
             const area = calcArea(item.width_m, item.height_m);
             return (
               <li key={item.localId} className="flex flex-col gap-3 p-5 sm:flex-row sm:items-start sm:justify-between">
@@ -79,8 +79,8 @@ export default function Cart() {
             <span className="text-sm text-ink-soft">Total estimado</span>
             <span className="text-2xl font-semibold">{formatCurrency(total)}</span>
           </div>
-          {resellerDiscount > 0 && (
-            <p className="text-sm font-medium text-green-700">Desconto de lojista aplicado: −{resellerDiscount}%</p>
+          {priceTier.reseller && (
+            <p className="text-sm font-medium text-green-700">Preços de lojista aplicados.</p>
           )}
           {hasQuote && (
             <Alert variant="warning">Itens sob orçamento serão precificados pela nossa equipe após a análise.</Alert>

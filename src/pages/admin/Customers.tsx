@@ -15,7 +15,7 @@ function ResellerCell({ customer, onChanged }: { customer: CustomerRow; onChange
   const status = customer.reseller_status ?? 'nenhum';
   const [editing, setEditing] = useState(status === 'pendente');
   const [discount, setDiscount] = useState(
-    status === 'aprovado' ? String(Number(customer.reseller_discount ?? 0)).replace('.', ',') : '10',
+    status === 'aprovado' ? String(Number(customer.reseller_discount ?? 0)).replace('.', ',') : '0',
   );
   const [busy, setBusy] = useState<'ok' | 'no' | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -23,7 +23,7 @@ function ResellerCell({ customer, onChanged }: { customer: CustomerRow; onChange
   const save = async (approve: boolean) => {
     setError(null);
     const pct = parseDecimal(discount);
-    if (approve && (!Number.isFinite(pct) || pct <= 0 || pct > 90)) return setError('Desconto entre 1% e 90%.');
+    if (approve && (!Number.isFinite(pct) || pct < 0 || pct > 90)) return setError('Desconto entre 0% e 90%.');
     if (!approve && !confirm(status === 'aprovado' ? 'Remover o desconto de lojista deste cliente?' : 'Recusar este lojista?')) return;
     setBusy(approve ? 'ok' : 'no');
     try {
@@ -47,7 +47,7 @@ function ResellerCell({ customer, onChanged }: { customer: CustomerRow; onChange
       <div className="space-y-1">
         {status === 'aprovado' ? (
           <span className="inline-flex rounded-full bg-green-50 px-2.5 py-1 text-xs font-medium text-green-700 ring-1 ring-inset ring-green-200">
-            Lojista −{Number(customer.reseller_discount ?? 0)}%
+            Lojista{Number(customer.reseller_discount ?? 0) > 0 ? ` −${Number(customer.reseller_discount)}%` : ''}
           </span>
         ) : status === 'recusado' ? (
           <span className="inline-flex rounded-full bg-red-50 px-2.5 py-1 text-xs font-medium text-red-700 ring-1 ring-inset ring-red-200">
@@ -58,7 +58,7 @@ function ResellerCell({ customer, onChanged }: { customer: CustomerRow; onChange
         )}
         {info}
         <button type="button" className="block text-xs font-medium text-brand-700 hover:underline" onClick={() => setEditing(true)}>
-          {status === 'aprovado' ? 'Alterar desconto' : 'Tornar lojista'}
+          {status === 'aprovado' ? 'Alterar desconto extra' : 'Tornar lojista'}
         </button>
       </div>
     );
@@ -72,6 +72,7 @@ function ResellerCell({ customer, onChanged }: { customer: CustomerRow; onChange
         </span>
       )}
       {info}
+      <p className="text-[11px] text-ink-soft">Desconto extra (opcional) — vale nos produtos sem preço de lojista:</p>
       <div className="flex items-center gap-1.5">
         <div className="relative w-20">
           <input
