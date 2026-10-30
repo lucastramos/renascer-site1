@@ -188,7 +188,7 @@ export default function AdminProducts() {
                     {p.pricing_type === 'm2' && p.price_per_m2 != null ? `${formatCurrency(p.price_per_m2)}/m²` : 'Sob orçamento'}
                   </td>
                   <td className="td">
-                    <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${p.active ? 'bg-green-500/15 text-green-300' : 'bg-white/5 text-ink-soft'}`}>
+                    <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${p.active ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-ink-soft'}`}>
                       {p.active ? 'Ativo' : 'Inativo'}
                     </span>
                   </td>

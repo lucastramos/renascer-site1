@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, Calculator, CreditCard, FileUp, MessageCircle, PackageCheck, Ruler, ShieldCheck, Truck } from 'lucide-react';
+import { HeroCarousel } from '../components/HeroCarousel';
 import { whatsappLink } from '../lib/whatsapp';
 import { SERVICES, type Service } from '../lib/services';
 
@@ -67,7 +68,7 @@ export default function Home() {
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              'radial-gradient(60% 60% at 80% 30%, rgba(217,174,69,0.18) 0%, rgba(11,11,12,0) 60%), radial-gradient(40% 50% at 0% 100%, rgba(217,174,69,0.08) 0%, rgba(11,11,12,0) 60%)',
+              'radial-gradient(60% 60% at 85% 20%, rgba(232,196,99,0.22) 0%, rgba(255,255,255,0) 60%), linear-gradient(180deg, #FFFDF8 0%, #FFFFFF 100%)',
           }}
         />
         <div className="container-page relative grid gap-12 py-16 sm:py-24 lg:grid-cols-[1.1fr_1fr] lg:items-center">
@@ -104,14 +105,8 @@ export default function Home() {
             </ul>
           </div>
 
-          {/* Colagem com as artes da marca */}
-          <div className="relative mx-auto grid w-full max-w-md grid-cols-[1.15fr_1fr] items-center gap-4 lg:max-w-none" aria-hidden>
-            <img src="/servicos/placas-fachadas.jpg" alt="" className="w-full rounded-2xl border border-line shadow-gold" />
-            <div className="grid gap-4">
-              <img src="/servicos/banners.jpg" alt="" className="w-full rounded-2xl border border-line" />
-              <img src="/servicos/adesivos.jpg" alt="" className="w-full rounded-2xl border border-line" />
-            </div>
-          </div>
+          {/* Carrossel: um slide por produto + área do lojista (troca a cada 10 s) */}
+          <HeroCarousel />
         </div>
       </section>
 
@@ -135,7 +130,7 @@ export default function Home() {
       </section>
 
       {/* COMO FUNCIONA */}
-      <section className="border-y border-line bg-panel/50">
+      <section className="border-y border-line bg-muted">
         <div className="container-page py-16 sm:py-20">
           <p className="eyebrow">Pedido online</p>
           <h2 className="mt-3 font-display text-3xl font-bold uppercase tracking-tight">Como funciona</h2>

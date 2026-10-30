@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { MapPin, ShoppingCart, Store } from 'lucide-react';
 import { Alert, EmptyState, PageHeader, Spinner } from '../components/ui';
+import { useAuth } from '../contexts/AuthContext';
 import { useCart } from '../contexts/CartContext';
 import { getErrorMessage } from '../lib/errors';
 import { formatCurrency, formatNumber } from '../lib/format';
@@ -16,6 +17,7 @@ const OPTIONS: { value: DeliveryMethod; label: string; description: string; icon
 
 export default function Checkout() {
   const { items, total, hasQuote, clear } = useCart();
+  const { resellerDiscount } = useAuth();
   const navigate = useNavigate();
   const [method, setMethod] = useState<DeliveryMethod>('retirada');
   const [address, setAddress] = useState('');
@@ -128,7 +130,7 @@ export default function Checkout() {
           <h2 className="font-semibold">Resumo do pedido</h2>
           <ul className="space-y-2 text-sm">
             {items.map((i) => {
-              const sub = calcSubtotal(i.product, i.width_m, i.height_m, i.quantity);
+              const sub = calcSubtotal(i.product, i.width_m, i.height_m, i.quantity, resellerDiscount);
               return (
                 <li key={i.localId} className="flex justify-between gap-3">
                   <span className="text-ink-soft">

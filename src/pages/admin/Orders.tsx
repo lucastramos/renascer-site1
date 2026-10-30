@@ -105,7 +105,7 @@ export default function AdminOrders() {
                 {filtered.map((o) => (
                   <tr
                     key={o.id}
-                    className={`cursor-pointer border-b border-line/60 last:border-0 hover:bg-brand-50/50 ${o.payment_status === 'em_analise' ? 'bg-blue-500/5' : ''}`}
+                    className={`cursor-pointer border-b border-line/60 last:border-0 hover:bg-brand-50/50 ${o.payment_status === 'em_analise' ? 'bg-blue-50/60' : ''}`}
                     onClick={() => navigate(`/admin/pedidos/${o.id}`)}
                   >
                     <td className="td font-semibold">
@@ -133,7 +133,7 @@ export default function AdminOrders() {
           <ul className="space-y-3 md:hidden">
             {filtered.map((o) => (
               <li key={o.id}>
-                <Link to={`/admin/pedidos/${o.id}`} className={`card block ${o.payment_status === 'em_analise' ? 'border-blue-500/40' : ''}`}>
+                <Link to={`/admin/pedidos/${o.id}`} className={`card block ${o.payment_status === 'em_analise' ? 'border-blue-300' : ''}`}>
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold">{formatOrderCode(o.code)}</span>
                     <div className="flex flex-wrap justify-end gap-1.5">

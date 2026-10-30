@@ -11,7 +11,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { ArrowRight, CalendarDays, CircleDollarSign, FileCheck2, Receipt, ShoppingBag, TriangleAlert } from 'lucide-react';
+import { ArrowRight, CalendarDays, CircleDollarSign, FileCheck2, Receipt, ShoppingBag, Store, TriangleAlert } from 'lucide-react';
 import { StatusBadge } from '../../components/StatusBadge';
 import { Alert, ErrorState, LoadingState, PageHeader } from '../../components/ui';
 import { useAsync } from '../../hooks/useAsync';
@@ -19,10 +19,11 @@ import { addDays, endOfDay, parseInputDate, startOfDay, startOfMonth, toInputDat
 import { formatCurrency, formatNumber } from '../../lib/format';
 import { computeMetrics, fetchOrdersForMetrics, revenueBetween } from '../../services/metricsService';
 import { countProofsToReview } from '../../services/ordersService';
+import { countPendingResellers } from '../../services/resellerService';
 
-const GOLD = '#E2B451';
+const GOLD = '#C29227';
 const BAR = '#C9962B';
-const TOOLTIP = { borderRadius: 12, borderColor: '#2B2B30', background: '#151517', color: '#F3EFE6' };
+const TOOLTIP = { borderRadius: 12, borderColor: '#E7E4DE', background: '#FFFFFF', color: '#1A1A1A' };
 const compactCurrency = (v: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', notation: 'compact' }).format(v);
 
@@ -62,6 +63,8 @@ export default function Dashboard() {
 
   // Comprovantes enviados pelos clientes que ainda não foram conferidos
   const proofs = useAsync(countProofsToReview, []);
+  // Lojistas aguardando aprovação (vazio se a migração 003 ainda não foi rodada)
+  const resellers = useAsync(countPendingResellers, []);
 
   // Métricas do período filtrado
   const range = useAsync(
@@ -81,7 +84,7 @@ export default function Dashboard() {
       {!!proofs.data && proofs.data > 0 && (
         <Link
           to="/admin/pedidos?pagamento=em_analise"
-          className="mb-6 flex items-center gap-3 rounded-2xl border border-blue-500/30 bg-blue-500/10 px-5 py-4 text-blue-200 transition hover:border-blue-500/40"
+          className="mb-6 flex items-center gap-3 rounded-2xl border border-blue-200 bg-blue-50 px-5 py-4 text-blue-800 transition hover:border-blue-300"
         >
           <FileCheck2 className="h-5 w-5 shrink-0" />
           <span className="flex-1 text-sm">
@@ -89,6 +92,21 @@ export default function Dashboard() {
           </span>
           <span className="inline-flex items-center gap-1 text-sm font-semibold">
             Conferir <ArrowRight className="h-4 w-4" />
+          </span>
+        </Link>
+      )}
+
+      {!!resellers.data && resellers.data > 0 && (
+        <Link
+          to="/admin/clientes?aba=pendentes"
+          className="mb-6 flex items-center gap-3 rounded-2xl border border-orange-200 bg-orange-50 px-5 py-4 text-orange-800 transition hover:border-orange-300"
+        >
+          <Store className="h-5 w-5 shrink-0" />
+          <span className="flex-1 text-sm">
+            <strong>{resellers.data}</strong> pedido{resellers.data > 1 ? 's' : ''} de cadastro de lojista aguardando aprovação
+          </span>
+          <span className="inline-flex items-center gap-1 text-sm font-semibold">
+            Ver <ArrowRight className="h-4 w-4" />
           </span>
         </Link>
       )}
@@ -144,9 +162,9 @@ export default function Dashboard() {
               <div className="h-72">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={metrics.daily} margin={{ top: 5, right: 10, left: 0, bottom: 0 }}>
-                    <CartesianGrid stroke="#2B2B30" vertical={false} />
-                    <XAxis dataKey="label" tick={{ fontSize: 12, fill: '#A7A196' }} tickLine={false} axisLine={false} minTickGap={16} />
-                    <YAxis tickFormatter={compactCurrency} tick={{ fontSize: 12, fill: '#A7A196' }} tickLine={false} axisLine={false} width={70} />
+                    <CartesianGrid stroke="#ECE9E3" vertical={false} />
+                    <XAxis dataKey="label" tick={{ fontSize: 12, fill: '#6B665D' }} tickLine={false} axisLine={false} minTickGap={16} />
+                    <YAxis tickFormatter={compactCurrency} tick={{ fontSize: 12, fill: '#6B665D' }} tickLine={false} axisLine={false} width={70} />
                     <Tooltip
                       formatter={(v, name) => (name === 'faturamento' ? [formatCurrency(Number(v)), 'Faturamento'] : [v, 'Pedidos'])}
                       contentStyle={TOOLTIP}
@@ -164,10 +182,10 @@ export default function Dashboard() {
               <div className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={metrics.byCategory} margin={{ top: 5, right: 10, left: 0, bottom: 0 }}>
-                    <CartesianGrid stroke="#2B2B30" vertical={false} />
-                    <XAxis dataKey="categoria" tick={{ fontSize: 12, fill: '#A7A196' }} tickLine={false} axisLine={false} />
-                    <YAxis tickFormatter={compactCurrency} tick={{ fontSize: 12, fill: '#A7A196' }} tickLine={false} axisLine={false} width={70} />
-                    <Tooltip formatter={(v) => [formatCurrency(Number(v)), 'Faturamento']} cursor={{ fill: 'rgba(226,180,81,0.08)' }} contentStyle={TOOLTIP} />
+                    <CartesianGrid stroke="#ECE9E3" vertical={false} />
+                    <XAxis dataKey="categoria" tick={{ fontSize: 12, fill: '#6B665D' }} tickLine={false} axisLine={false} />
+                    <YAxis tickFormatter={compactCurrency} tick={{ fontSize: 12, fill: '#6B665D' }} tickLine={false} axisLine={false} width={70} />
+                    <Tooltip formatter={(v) => [formatCurrency(Number(v)), 'Faturamento']} cursor={{ fill: 'rgba(212,165,55,0.10)' }} contentStyle={TOOLTIP} />
                     <Bar dataKey="faturamento" fill={BAR} radius={[6, 6, 0, 0]} maxBarSize={56} />
                   </BarChart>
                 </ResponsiveContainer>

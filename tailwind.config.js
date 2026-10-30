@@ -4,28 +4,28 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Superfícies (tema escuro da marca)
-        canvas: '#0B0B0C',
-        panel: '#151517',
-        muted: '#1D1D20',
-        line: '#2B2B30',
-        'line-strong': '#3B3B41',
+        // Superfícies (tema claro, fundo branco)
+        canvas: '#FFFFFF',
+        panel: '#FFFFFF',
+        muted: '#F6F5F2',
+        line: '#E7E4DE',
+        'line-strong': '#D6D2CA',
         // Texto
         ink: {
-          DEFAULT: '#F3EFE6',
-          soft: '#A7A196',
-          faint: '#6E6A63',
+          DEFAULT: '#1A1A1A',
+          soft: '#5F5A52',
+          faint: '#9A948A',
         },
-        // Dourado — cor de destaque (tons claros = texto, tons escuros = fundos suaves)
+        // Dourado da marca (tons claros = fundos suaves, tons escuros = texto)
         brand: {
-          50: '#211B0D',
-          100: '#2D2510',
-          200: '#4D3E18',
-          300: '#8C6C24',
-          400: '#D9AE45',
-          500: '#E8C463',
-          600: '#E6C066',
-          700: '#F0D58C',
+          50: '#FBF6E9',
+          100: '#F6EBCB',
+          200: '#EBD594',
+          300: '#DDBB5E',
+          400: '#D4A537',
+          500: '#C29227',
+          600: '#A87B1C',
+          700: '#8A6416',
         },
       },
       fontFamily: {
@@ -33,7 +33,8 @@ export default {
         display: ['Montserrat', 'Inter', 'system-ui', 'sans-serif'],
       },
       boxShadow: {
-        gold: '0 10px 40px -12px rgba(217, 174, 69, 0.45)',
+        gold: '0 10px 30px -12px rgba(184, 134, 42, 0.45)',
+        card: '0 1px 2px rgba(26, 26, 26, 0.04), 0 4px 16px -8px rgba(26, 26, 26, 0.08)',
       },
     },
   },

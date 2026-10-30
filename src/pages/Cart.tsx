@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { FileText, ShoppingCart, Trash2 } from 'lucide-react';
 import { Alert, EmptyState, PageHeader } from '../components/ui';
+import { useAuth } from '../contexts/AuthContext';
 import { useCart } from '../contexts/CartContext';
 import { CATEGORY_LABEL } from '../lib/categories';
 import { formatArea, formatCurrency, formatNumber } from '../lib/format';
@@ -8,6 +9,7 @@ import { calcArea, calcSubtotal } from '../lib/pricing';
 
 export default function Cart() {
   const { items, total, hasQuote, removeItem } = useCart();
+  const { resellerDiscount } = useAuth();
 
   if (items.length === 0) {
     return (
@@ -33,7 +35,7 @@ export default function Cart() {
       <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
         <ul className="card divide-y divide-line p-0">
           {items.map((item) => {
-            const sub = calcSubtotal(item.product, item.width_m, item.height_m, item.quantity);
+            const sub = calcSubtotal(item.product, item.width_m, item.height_m, item.quantity, resellerDiscount);
             const area = calcArea(item.width_m, item.height_m);
             return (
               <li key={item.localId} className="flex flex-col gap-3 p-5 sm:flex-row sm:items-start sm:justify-between">
@@ -62,7 +64,7 @@ export default function Cart() {
                   ) : (
                     <span className="text-sm font-medium text-brand-700">Sob orçamento</span>
                   )}
-                  <button type="button" className="btn-ghost px-2 py-1.5 text-red-400 hover:bg-red-500/10 hover:text-red-300" onClick={() => removeItem(item.localId)}>
+                  <button type="button" className="btn-ghost px-2 py-1.5 text-red-600 hover:bg-red-50 hover:text-red-700" onClick={() => removeItem(item.localId)}>
                     <Trash2 className="h-4 w-4" /> Remover
                   </button>
                 </div>
@@ -77,6 +79,9 @@ export default function Cart() {
             <span className="text-sm text-ink-soft">Total estimado</span>
             <span className="text-2xl font-semibold">{formatCurrency(total)}</span>
           </div>
+          {resellerDiscount > 0 && (
+            <p className="text-sm font-medium text-green-700">Desconto de lojista aplicado: −{resellerDiscount}%</p>
+          )}
           {hasQuote && (
             <Alert variant="warning">Itens sob orçamento serão precificados pela nossa equipe após a análise.</Alert>
           )}

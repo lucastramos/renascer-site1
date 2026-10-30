@@ -60,7 +60,7 @@ function ItemPriceEditor({ item, onSaved }: { item: OrderItem; onSaved: () => vo
           {saving ? <Spinner /> : <Save className="h-4 w-4" />}
         </button>
       </div>
-      {error && <p className="mt-1 text-xs text-red-400">{error}</p>}
+      {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
     </div>
   );
 }
@@ -92,7 +92,7 @@ function PaymentReview({ order, onChanged }: { order: Order; onChanged: () => vo
   const canApprove = status !== 'pago' && status !== 'reembolsado' && !order.has_pending_quote && order.status !== 'Cancelado';
 
   return (
-    <section className={`card space-y-4 ${status === 'em_analise' ? 'border-blue-500/40 ring-1 ring-blue-500/30' : ''}`}>
+    <section className={`card space-y-4 ${status === 'em_analise' ? 'border-blue-300 ring-1 ring-blue-200' : ''}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold">Pagamento</h2>
         <PaymentBadge status={status} />
@@ -119,10 +119,10 @@ function PaymentReview({ order, onChanged }: { order: Order; onChanged: () => vo
       )}
 
       {status === 'pago' && order.payment_reviewed_at && (
-        <p className="text-sm text-green-400">Confirmado em {formatDateTime(order.payment_reviewed_at)}.</p>
+        <p className="text-sm text-green-700">Confirmado em {formatDateTime(order.payment_reviewed_at)}.</p>
       )}
       {status === 'recusado' && order.payment_note && (
-        <p className="text-sm text-red-300">Recusado: {order.payment_note}</p>
+        <p className="text-sm text-red-700">Recusado: {order.payment_note}</p>
       )}
 
       {error && <Alert variant="error">{error}</Alert>}
@@ -259,6 +259,12 @@ export default function AdminOrderDetail() {
               <span className="text-sm text-ink-soft">Total</span>
               <span className="text-xl font-semibold">{formatCurrency(order.total)}</span>
             </div>
+            {!!order.discount_percent && Number(order.discount_percent) > 0 && (
+              <p className="mt-2 text-sm font-medium text-green-700">
+                Pedido de lojista: −{Number(order.discount_percent)}% já aplicado nos itens por m².
+                {order.has_pending_quote && ' Considere o desconto ao definir o valor do orçamento.'}
+              </p>
+            )}
             {order.has_pending_quote && (
               <p className="mt-2 text-sm text-brand-700">Defina o valor dos itens sob orçamento para fechar o total.</p>
             )}

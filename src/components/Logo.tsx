@@ -5,7 +5,7 @@ import { config } from '../lib/config';
 export function Logo({ to = '/' }: { to?: string }) {
   return (
     <Link to={to} className="group flex items-center gap-2.5" aria-label={config.businessName}>
-      <span className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-brand-400/80 bg-canvas shadow-gold transition group-hover:border-brand-500">
+      <span className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-brand-400 bg-white shadow-gold transition group-hover:border-brand-500">
         <span className="text-gold font-display text-xl font-extrabold leading-none">R</span>
       </span>
       <span className="flex flex-col leading-none">

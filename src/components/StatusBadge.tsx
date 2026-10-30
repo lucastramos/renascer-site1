@@ -1,14 +1,14 @@
 import type { OrderStatus } from '../types';
 
 const STYLES: Record<OrderStatus, string> = {
-  Recebido: 'bg-white/5 text-ink-soft ring-white/10',
-  'Em análise': 'bg-blue-500/10 text-blue-300 ring-blue-400/20',
-  'Aguardando pagamento': 'bg-orange-500/10 text-orange-300 ring-orange-400/20',
-  'Em produção': 'bg-brand-400/15 text-brand-700 ring-brand-400/30',
-  Pronto: 'bg-emerald-500/10 text-emerald-300 ring-emerald-400/20',
-  Enviado: 'bg-indigo-500/10 text-indigo-300 ring-indigo-400/20',
-  Concluído: 'bg-green-500/15 text-green-300 ring-green-400/25',
-  Cancelado: 'bg-red-500/10 text-red-300 ring-red-400/20',
+  Recebido: 'bg-gray-100 text-gray-700 ring-gray-200',
+  'Em análise': 'bg-blue-50 text-blue-700 ring-blue-200',
+  'Aguardando pagamento': 'bg-orange-50 text-orange-700 ring-orange-200',
+  'Em produção': 'bg-brand-50 text-brand-700 ring-brand-200',
+  Pronto: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+  Enviado: 'bg-indigo-50 text-indigo-700 ring-indigo-200',
+  Concluído: 'bg-green-50 text-green-700 ring-green-200',
+  Cancelado: 'bg-red-50 text-red-700 ring-red-200',
 };
 
 export function StatusBadge({ status }: { status: OrderStatus }) {

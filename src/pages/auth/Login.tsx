@@ -45,6 +45,12 @@ export default function Login() {
           <Link to="/cadastro" state={location.state} className="font-semibold text-ink hover:underline">
             Criar conta
           </Link>
+          <span className="mt-2 block">
+            É revendedor?{' '}
+            <Link to="/lojista" className="font-semibold text-brand-700 hover:underline">
+              Conheça a área do lojista
+            </Link>
+          </span>
         </>
       }
     >

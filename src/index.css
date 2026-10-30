@@ -4,7 +4,7 @@
 
 @layer base {
   :root {
-    color-scheme: dark;
+    color-scheme: light;
   }
   body {
     @apply bg-canvas font-sans text-ink antialiased;
@@ -15,7 +15,7 @@
     @apply font-display;
   }
   ::selection {
-    @apply bg-brand-400 text-black;
+    @apply bg-brand-200 text-ink;
   }
 }
 
@@ -24,7 +24,7 @@
     @apply mx-auto w-full max-w-6xl px-4 sm:px-6;
   }
   .card {
-    @apply rounded-2xl border border-line bg-panel p-5;
+    @apply rounded-2xl border border-line bg-panel p-5 shadow-card;
   }
   .btn {
     @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition
@@ -32,23 +32,23 @@
       disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primary {
-    @apply btn bg-gold font-semibold text-black shadow-gold hover:brightness-110;
+    @apply btn bg-gold font-semibold text-black shadow-gold hover:brightness-105;
   }
   .btn-secondary {
-    @apply btn border border-line-strong bg-panel text-ink hover:border-brand-300 hover:bg-muted;
+    @apply btn border border-line-strong bg-white text-ink hover:border-brand-300 hover:bg-muted;
   }
   .btn-outline-gold {
-    @apply btn border border-brand-400/70 font-semibold text-brand-700 hover:bg-brand-400 hover:text-black;
+    @apply btn border border-brand-500 bg-white font-semibold text-brand-700 hover:bg-brand-50;
   }
   .btn-ghost {
     @apply btn text-ink-soft hover:bg-muted hover:text-ink;
   }
   .btn-danger {
-    @apply btn border border-red-500/30 bg-panel text-red-400 hover:bg-red-500/10;
+    @apply btn border border-red-200 bg-white text-red-600 hover:bg-red-50;
   }
   .input {
-    @apply w-full rounded-xl border border-line-strong bg-muted px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-faint
-      focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-400/25 disabled:opacity-50;
+    @apply w-full rounded-xl border border-line-strong bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-faint
+      focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-200 disabled:bg-muted disabled:opacity-70;
   }
   .label {
     @apply mb-1.5 block text-sm font-medium text-ink;
@@ -65,12 +65,12 @@
 }
 
 @layer utilities {
-  /* Dourado metálico, como nas artes da marca */
+  /* Dourado metálico da marca, em tons legíveis sobre fundo branco */
   .bg-gold {
-    background-image: linear-gradient(180deg, #f6dc8b 0%, #dcab45 50%, #b9862c 100%);
+    background-image: linear-gradient(180deg, #f3d57f 0%, #d9ab43 50%, #bb882b 100%);
   }
   .text-gold {
-    background-image: linear-gradient(180deg, #fbe7a6 0%, #e2b451 48%, #a6741f 100%);
+    background-image: linear-gradient(180deg, #d4a537 0%, #b7852a 50%, #8a6416 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -78,7 +78,17 @@
   .border-gold-gradient {
     border: 1px solid transparent;
     background:
-      linear-gradient(#151517, #151517) padding-box,
-      linear-gradient(135deg, #f6dc8b, #8c6c24 60%, #2b2b30) border-box;
+      linear-gradient(#fffdf8, #fffdf8) padding-box,
+      linear-gradient(135deg, #e8c463, #b7852a 60%, #e7e4de) border-box;
+  }
+}
+
+/* Barra de tempo do carrossel do topo */
+@keyframes hero-progress {
+  from {
+    width: 0%;
+  }
+  to {
+    width: 100%;
   }
 }

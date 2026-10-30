@@ -10,7 +10,7 @@ export function Footer() {
   const phone = config.whatsappNumber.replace(/^55(\d{2})(\d{4,5})(\d{4})$/, '($1) $2-$3');
 
   return (
-    <footer className="mt-auto border-t border-line bg-panel/60">
+    <footer className="mt-auto border-t border-line bg-muted">
       <div className="container-page grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr]">
         <div>
           <Logo />

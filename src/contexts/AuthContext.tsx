@@ -15,6 +15,8 @@ interface AuthContextValue {
   profile: Profile | null;
   loading: boolean;
   isAdmin: boolean;
+  /** % de desconto do lojista aprovado (0 para os demais). */
+  resellerDiscount: number;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (input: SignUpInput) => Promise<{ needsConfirmation: boolean }>;
   signOut: () => Promise<void>;
@@ -62,6 +64,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       profile,
       loading: sessionLoading || (userId !== null && profileFor !== userId),
       isAdmin: profile?.role === 'admin',
+      resellerDiscount: profile?.reseller_status === 'aprovado' ? Number(profile.reseller_discount ?? 0) : 0,
       async signIn(email, password) {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;

@@ -9,6 +9,7 @@ import { CartProvider } from './contexts/CartContext';
 import Cart from './pages/Cart';
 import Checkout from './pages/Checkout';
 import Contact from './pages/Contact';
+import Reseller from './pages/Reseller';
 import Home from './pages/Home';
 import MyOrders from './pages/MyOrders';
 import NotFound from './pages/NotFound';
@@ -55,6 +56,7 @@ export default function App() {
               <Route index element={<Home />} />
               <Route path="produtos/:slug" element={<ProductPage />} />
               <Route path="contato" element={<Contact />} />
+              <Route path="lojista" element={<Reseller />} />
               <Route path="carrinho" element={<Cart />} />
               <Route path="entrar" element={<Login />} />
               <Route path="cadastro" element={<Register />} />

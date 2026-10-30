@@ -146,7 +146,7 @@ export function PaymentCard({ order, onChanged }: { order: Order; onChanged: () 
             <div className="flex flex-col gap-2 sm:flex-row">
               <code className="flex-1 break-all rounded-xl border border-line bg-panel px-3.5 py-2.5 text-sm">{config.pixKey}</code>
               <button type="button" className="btn-secondary" onClick={copyPix}>
-                {copied ? <Check className="h-4 w-4 text-green-400" /> : <Copy className="h-4 w-4" />}
+                {copied ? <Check className="h-4 w-4 text-green-700" /> : <Copy className="h-4 w-4" />}
                 {copied ? 'Copiado!' : 'Copiar chave'}
               </button>
             </div>

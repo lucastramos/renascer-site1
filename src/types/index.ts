@@ -29,6 +29,15 @@ export const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = {
   reembolsado: 'Reembolsado',
 };
 
+export type ResellerStatus = 'nenhum' | 'pendente' | 'aprovado' | 'recusado';
+
+export const RESELLER_STATUS_LABEL: Record<ResellerStatus, string> = {
+  nenhum: '—',
+  pendente: 'Lojista: aguardando',
+  aprovado: 'Lojista',
+  recusado: 'Lojista recusado',
+};
+
 export interface Profile {
   id: string;
   email: string | null;
@@ -36,6 +45,12 @@ export interface Profile {
   phone: string | null;
   role: Role;
   created_at: string;
+  // Área do lojista (colunas criadas por supabase/003_lojistas.sql)
+  reseller_status?: ResellerStatus;
+  reseller_discount?: number;
+  company_name?: string | null;
+  company_document?: string | null;
+  reseller_requested_at?: string | null;
 }
 
 export interface Product {
@@ -83,6 +98,8 @@ export interface Order {
   payment_proof_uploaded_at: string | null;
   payment_reviewed_at: string | null;
   payment_note: string | null;
+  /** Desconto de lojista aplicado no pedido (%). */
+  discount_percent?: number;
   created_at: string;
   updated_at: string;
   order_items?: OrderItem[];

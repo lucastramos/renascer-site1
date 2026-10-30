@@ -5,7 +5,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useCart } from '../contexts/CartContext';
 import { getErrorMessage } from '../lib/errors';
 import { formatArea, formatCurrency, parseDecimal } from '../lib/format';
-import { calcArea, calcSubtotal, isPricedByArea } from '../lib/pricing';
+import { calcArea, calcSubtotal, isPricedByArea, unitPrice } from '../lib/pricing';
 import { ACCEPT_ATTR, MAX_FILE_MB, uploadArt, validateArtFile } from '../services/storageService';
 import type { Product } from '../types';
 import { Alert, Spinner } from './ui';
@@ -13,7 +13,7 @@ import { Alert, Spinner } from './ui';
 const MAX_DIMENSION_M = 100;
 
 export function ProductConfigurator({ product }: { product: Product }) {
-  const { session } = useAuth();
+  const { session, resellerDiscount } = useAuth();
   const { addItem } = useCart();
   const navigate = useNavigate();
   const location = useLocation();
@@ -35,7 +35,8 @@ export function ProductConfigurator({ product }: { product: Product }) {
   const validW = Number.isFinite(w) && w > 0 ? w : null;
   const validH = Number.isFinite(h) && h > 0 ? h : null;
   const area = calcArea(validW, validH);
-  const subtotal = calcSubtotal(product, validW, validH, Number.isInteger(qty) ? qty : 0);
+  const subtotal = calcSubtotal(product, validW, validH, Number.isInteger(qty) ? qty : 0, resellerDiscount);
+  const discounted = priced && resellerDiscount > 0;
 
   const handleFile = (f: File | null) => {
     setError(null);
@@ -100,9 +101,19 @@ export function ProductConfigurator({ product }: { product: Product }) {
           <h2 className="text-lg font-semibold">{product.name}</h2>
           {product.description && <p className="mt-1 text-sm text-ink-soft">{product.description}</p>}
         </div>
-        <span className="shrink-0 rounded-full bg-brand-50 px-3 py-1 text-sm font-medium text-brand-700">
-          {priced ? `${formatCurrency(product.price_per_m2)}/m²` : 'Sob orçamento'}
-        </span>
+        <div className="shrink-0 text-right">
+          {discounted && (
+            <span className="block text-xs text-ink-faint line-through">{formatCurrency(product.price_per_m2)}/m²</span>
+          )}
+          <span className="inline-block rounded-full bg-brand-50 px-3 py-1 text-sm font-medium text-brand-700">
+            {priced ? `${formatCurrency(unitPrice(product, resellerDiscount))}/m²` : 'Sob orçamento'}
+          </span>
+          {discounted && (
+            <span className="mt-1 block text-[11px] font-semibold uppercase tracking-wide text-green-700">
+              Preço lojista −{resellerDiscount}%
+            </span>
+          )}
+        </div>
       </div>
 
       {needsSize && (
