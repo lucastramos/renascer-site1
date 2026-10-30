@@ -1,0 +1,200 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, MessageCircle, ShoppingBag, X } from 'lucide-react';
+import { useAsync } from '../hooks/useAsync';
+import { formatCurrency } from '../lib/format';
+import { whatsappLink } from '../lib/whatsapp';
+import { catalogPhotoUrl, listCatalog, type CatalogItem } from '../services/catalogService';
+
+const priceLabel = (it: CatalogItem) =>
+  it.price_from != null ? `A partir de ${formatCurrency(it.price_from)}` : 'Sob consulta';
+
+function Lightbox({
+  item,
+  onClose,
+  onOrder,
+}: {
+  item: CatalogItem;
+  onClose: () => void;
+  onOrder?: (item: CatalogItem) => void;
+}) {
+  const [index, setIndex] = useState(0);
+  const total = item.images.length;
+  const go = useCallback((d: number) => setIndex((i) => (i + d + total) % total), [total]);
+  const touchX = useRef<number | null>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+      if (e.key === 'ArrowLeft') go(-1);
+      if (e.key === 'ArrowRight') go(1);
+    };
+    document.addEventListener('keydown', onKey);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    closeRef.current?.focus();
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = overflow;
+    };
+  }, [go, onClose]);
+
+  const wa = whatsappLink(`Olá! Vi no site a peça "${item.name}" e gostaria de saber mais.`);
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 sm:items-center sm:p-6"
+      role="dialog"
+      aria-modal="true"
+      aria-label={item.name}
+      onClick={onClose}
+    >
+      <div
+        className="flex max-h-[95vh] w-full max-w-4xl flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl md:flex-row"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div
+          className="relative flex min-h-0 flex-1 items-center justify-center bg-muted"
+          onTouchStart={(e) => (touchX.current = e.touches[0].clientX)}
+          onTouchEnd={(e) => {
+            if (touchX.current == null) return;
+            const dx = e.changedTouches[0].clientX - touchX.current;
+            if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1);
+            touchX.current = null;
+          }}
+        >
+          <img
+            src={catalogPhotoUrl(item.images[index])}
+            alt={`${item.name} — foto ${index + 1} de ${total}`}
+            className="max-h-[55vh] w-full object-contain md:max-h-[85vh]"
+          />
+          {total > 1 && (
+            <>
+              <button type="button" onClick={() => go(-1)} className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-white/90 p-2 shadow hover:bg-white" aria-label="Foto anterior">
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+              <button type="button" onClick={() => go(1)} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-white/90 p-2 shadow hover:bg-white" aria-label="Próxima foto">
+                <ChevronRight className="h-5 w-5" />
+              </button>
+              <span className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-2.5 py-0.5 text-xs text-white">
+                {index + 1} / {total}
+              </span>
+            </>
+          )}
+        </div>
+
+        <div className="flex w-full flex-col gap-4 overflow-y-auto p-5 md:w-80 md:p-6">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="eyebrow">Peça produzida por nós</p>
+              <h3 className="mt-1 font-display text-xl font-bold">{item.name}</h3>
+              <p className="mt-1 font-semibold text-brand-700">{priceLabel(item)}</p>
+            </div>
+            <button ref={closeRef} type="button" onClick={onClose} className="btn-ghost -mr-2 -mt-1 px-2" aria-label="Fechar">
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+          {item.description && <p className="whitespace-pre-line text-sm text-ink-soft">{item.description}</p>}
+
+          {total > 1 && (
+            <div className="grid grid-cols-4 gap-2">
+              {item.images.map((p, i) => (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => setIndex(i)}
+                  className={`overflow-hidden rounded-lg border-2 ${i === index ? 'border-brand-500' : 'border-transparent opacity-70 hover:opacity-100'}`}
+                  aria-label={`Ver foto ${i + 1}`}
+                >
+                  <img src={catalogPhotoUrl(p)} alt="" className="aspect-square w-full object-cover" loading="lazy" />
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className="mt-auto space-y-2 pt-2">
+            {onOrder && (
+              <button type="button" className="btn-primary w-full py-3" onClick={() => onOrder(item)}>
+                <ShoppingBag className="h-4 w-4" /> Quero esta peça
+              </button>
+            )}
+            {wa && (
+              <a href={wa} target="_blank" rel="noreferrer" className="btn-secondary w-full py-3">
+                <MessageCircle className="h-4 w-4" /> Perguntar no WhatsApp
+              </a>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Vitrine das peças 3D já produzidas (cadastradas em Painel → Catálogo 3D).
+ * Não aparece nada se o catálogo estiver vazio ou ainda não existir no banco.
+ */
+export function CatalogGallery({ onOrder }: { onOrder?: (item: CatalogItem) => void }) {
+  const { data } = useAsync(() => listCatalog().catch(() => [] as CatalogItem[]), []);
+  const [open, setOpen] = useState<CatalogItem | null>(null);
+
+  const items = data?.filter((it) => it.images.length > 0) ?? [];
+  if (items.length === 0) return null;
+
+  return (
+    <section id="catalogo" className="mb-12 scroll-mt-24">
+      <div className="mb-5 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="eyebrow">Catálogo</p>
+          <h2 className="mt-2 font-display text-2xl font-extrabold uppercase tracking-tight sm:text-3xl">
+            Peças que <span className="text-gold">já produzimos</span>
+          </h2>
+        </div>
+        <p className="text-sm text-ink-soft">Toque numa peça para ver as fotos. Fazemos sob medida, com a sua marca.</p>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+        {items.map((it) => (
+          <button
+            key={it.id}
+            type="button"
+            onClick={() => setOpen(it)}
+            className="group card overflow-hidden p-0 text-left transition hover:-translate-y-0.5 hover:shadow-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+          >
+            <div className="relative overflow-hidden bg-muted">
+              <img
+                src={catalogPhotoUrl(it.images[0])}
+                alt={it.name}
+                loading="lazy"
+                className="aspect-square w-full object-cover transition duration-500 group-hover:scale-105"
+              />
+              {it.images.length > 1 && (
+                <span className="absolute bottom-2 right-2 rounded-full bg-black/60 px-2 py-0.5 text-[11px] text-white">
+                  +{it.images.length - 1} foto{it.images.length > 2 ? 's' : ''}
+                </span>
+              )}
+            </div>
+            <div className="p-3 sm:p-4">
+              <h3 className="line-clamp-2 text-sm font-semibold sm:text-base">{it.name}</h3>
+              <p className="mt-0.5 text-xs font-medium text-brand-700 sm:text-sm">{priceLabel(it)}</p>
+            </div>
+          </button>
+        ))}
+      </div>
+
+      {open && (
+        <Lightbox
+          item={open}
+          onClose={() => setOpen(null)}
+          onOrder={
+            onOrder &&
+            ((it) => {
+              setOpen(null);
+              onOrder(it);
+            })
+          }
+        />
+      )}
+    </section>
+  );
+}

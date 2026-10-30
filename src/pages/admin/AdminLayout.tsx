@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { ClipboardList, ExternalLink, LayoutDashboard, LogOut, Package, Users } from 'lucide-react';
+import { Box, ClipboardList, ExternalLink, LayoutDashboard, LogOut, Package, Users } from 'lucide-react';
 import { Logo } from '../../components/Logo';
 import { useAuth } from '../../contexts/AuthContext';
 
@@ -7,6 +7,7 @@ const LINKS = [
   { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/admin/pedidos', label: 'Pedidos', icon: ClipboardList, end: false },
   { to: '/admin/produtos', label: 'Produtos e preços', icon: Package, end: false },
+  { to: '/admin/catalogo', label: 'Catálogo 3D', icon: Box, end: false },
   { to: '/admin/clientes', label: 'Clientes', icon: Users, end: false },
 ];
 

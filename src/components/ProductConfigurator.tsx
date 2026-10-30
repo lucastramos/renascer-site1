@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { FileUp, ShoppingCart, TriangleAlert } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
@@ -12,7 +12,10 @@ import { Alert, Spinner } from './ui';
 
 const MAX_DIMENSION_M = 100;
 
-export function ProductConfigurator({ product }: { product: Product }) {
+/** Texto para pré-preencher as observações (ex.: peça escolhida no catálogo). `nonce` muda a cada clique. */
+export type PresetNotes = { text: string; nonce: number };
+
+export function ProductConfigurator({ product, presetNotes }: { product: Product; presetNotes?: PresetNotes | null }) {
   const { session, priceTier } = useAuth();
   const { addItem } = useCart();
   const navigate = useNavigate();
@@ -26,6 +29,18 @@ export function ProductConfigurator({ product }: { product: Product }) {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [added, setAdded] = useState(false);
+  const notesRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (!presetNotes) return;
+    setNotes(presetNotes.text);
+    setAdded(false);
+    const el = notesRef.current;
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => el.focus({ preventScroll: true }), 400);
+    }
+  }, [presetNotes]);
 
   const needsSize = product.pricing_type === 'm2';
   const priced = isPricedByArea(product);
@@ -189,6 +204,7 @@ export function ProductConfigurator({ product }: { product: Product }) {
         </label>
         <textarea
           id={`n-${product.id}`}
+          ref={notesRef}
           className="input min-h-[80px]"
           placeholder={needsSize ? 'Acabamento, ilhós, prazo desejado...' : 'Material, cor, tamanho aproximado, finalidade...'}
           value={notes}

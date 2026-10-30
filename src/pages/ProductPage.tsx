@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { PackageX } from 'lucide-react';
 import { EmptyState, ErrorState, LoadingState } from '../components/ui';
-import { ProductConfigurator } from '../components/ProductConfigurator';
+import { CatalogGallery } from '../components/CatalogGallery';
+import { ProductConfigurator, type PresetNotes } from '../components/ProductConfigurator';
 import { useAsync } from '../hooks/useAsync';
 import { findCategoryBySlug } from '../lib/categories';
 import { findService } from '../lib/services';
@@ -16,6 +18,9 @@ export default function ProductPage() {
     () => (info ? listProducts({ category: info.category }) : Promise.resolve([])),
     [info?.category],
   );
+
+  const [preset, setPreset] = useState<PresetNotes | null>(null);
+  const isPrint3d = info?.category === 'impressao_3d';
 
   if (!info) return <NotFound />;
 
@@ -39,6 +44,26 @@ export default function ProductPage() {
         )}
       </div>
 
+      {isPrint3d && (
+        <CatalogGallery
+          onOrder={
+            data && data.length > 0
+              ? (it) =>
+                  setPreset({
+                    text: `Quero esta peça do catálogo: ${it.name}.\nQuantidade/cor/personalização: `,
+                    nonce: Date.now(),
+                  })
+              : undefined
+          }
+        />
+      )}
+
+      {isPrint3d && data && data.length > 0 && (
+        <h2 className="mb-5 font-display text-2xl font-extrabold uppercase tracking-tight sm:text-3xl">
+          Faça seu <span className="text-gold">pedido</span>
+        </h2>
+      )}
+
       {loading ? (
         <LoadingState label="Carregando produtos..." />
       ) : error ? (
@@ -51,8 +76,8 @@ export default function ProductPage() {
         />
       ) : (
         <div className="grid gap-6 lg:grid-cols-2">
-          {data.map((p) => (
-            <ProductConfigurator key={p.id} product={p} />
+          {data.map((p, i) => (
+            <ProductConfigurator key={p.id} product={p} presetNotes={i === 0 ? preset : null} />
           ))}
         </div>
       )}
