@@ -8,7 +8,7 @@ import { whatsappLink } from '../lib/whatsapp';
 import { catalogPhotoUrl, listCatalog, listResellerTiers, type CatalogItem, type ResellerTier } from '../services/catalogService';
 
 export const priceLabel = (it: CatalogItem) =>
-  it.price_from != null ? `A partir de ${formatCurrency(it.price_from)}` : 'Sob consulta';
+  it.price_from != null ? `Valor: ${formatCurrency(it.price_from)}` : 'Sob consulta';
 
 /**
  * Tabela de preço por quantidade (só carrega para revendedor aprovado ou proprietário;

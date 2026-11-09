@@ -69,7 +69,7 @@ function ResellerTiersEditor({
         <span className="text-xs text-ink-faint">— opcional</span>
       </div>
       <p className="mb-3 text-xs text-ink-soft">
-        Só revendedores aprovados veem esta tabela. Clientes comuns veem apenas o "preço a partir de".
+        Só revendedores aprovados veem esta tabela. Clientes comuns veem apenas o campo "Valor".
       </p>
 
       {!available ? (
@@ -349,7 +349,7 @@ function CatalogForm({
           <input id="cat-name" className="input" value={name} maxLength={120} placeholder="Ex.: Placa NFC de avaliação Google" onChange={(e) => setName(e.target.value)} />
         </div>
         <div>
-          <label className="label" htmlFor="cat-price">Preço a partir de (R$)</label>
+          <label className="label" htmlFor="cat-price">Valor (R$)</label>
           <input id="cat-price" className="input" inputMode="decimal" value={price} placeholder="Sob consulta" onChange={(e) => setPrice(e.target.value)} />
         </div>
       </div>
@@ -520,7 +520,7 @@ export default function AdminCatalog() {
                   <div className="flex flex-1 flex-col p-4">
                     <h3 className="font-semibold [overflow-wrap:anywhere]">{it.name}</h3>
                     <p className="mt-0.5 text-sm text-brand-700">
-                      {it.price_from != null ? `A partir de ${formatCurrency(it.price_from)}` : 'Sob consulta'}
+                      {it.price_from != null ? `Valor: ${formatCurrency(it.price_from)}` : 'Sob consulta'}
                     </p>
                     {tiers?.[it.id]?.length ? (
                       <p className="mt-1 inline-flex items-center gap-1 text-xs text-ink-soft">
