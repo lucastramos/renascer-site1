@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { PackageX } from 'lucide-react';
 import { EmptyState, ErrorState, LoadingState } from '../components/ui';
 import { CatalogGallery } from '../components/CatalogGallery';
@@ -21,6 +21,22 @@ export default function ProductPage() {
 
   const [preset, setPreset] = useState<PresetNotes | null>(null);
   const isPrint3d = info?.category === 'impressao_3d';
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const presetFor = (name: string): PresetNotes => ({
+    text: `Quero esta peça do catálogo: ${name}.\nQuantidade/cor/personalização: `,
+    nonce: Date.now(),
+  });
+
+  // Veio do "Quero esta peça" da página inicial: preenche o pedido assim que os produtos carregarem
+  const fromHome = (location.state as { catalogItem?: string } | null)?.catalogItem;
+  useEffect(() => {
+    if (!fromHome || !data?.length) return;
+    setPreset(presetFor(fromHome));
+    navigate(location.pathname, { replace: true, state: null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fromHome, data]);
 
   if (!info) return <NotFound />;
 
@@ -48,11 +64,7 @@ export default function ProductPage() {
         <CatalogGallery
           onOrder={
             data && data.length > 0
-              ? (it) =>
-                  setPreset({
-                    text: `Quero esta peça do catálogo: ${it.name}.\nQuantidade/cor/personalização: `,
-                    nonce: Date.now(),
-                  })
+              ? (it) => setPreset(presetFor(it.name))
               : undefined
           }
         />

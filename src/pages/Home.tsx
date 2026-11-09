@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, Calculator, CreditCard, FileUp, MessageCircle, PackageCheck, Ruler, ShieldCheck, Truck } from 'lucide-react';
-import { HeroCarousel } from '../components/HeroCarousel';
+import { HomeCatalogShowcase } from '../components/HomeCatalogShowcase';
+import { ProductIndex } from '../components/ProductIndex';
 import { whatsappLink } from '../lib/whatsapp';
-import { SERVICES, type Service } from '../lib/services';
 
 const STEPS = [
   { icon: Ruler, title: 'Escolha e configure', text: 'Selecione o produto e informe medidas e quantidade. O preço aparece na hora.' },
@@ -16,45 +16,6 @@ const HIGHLIGHTS = [
   { icon: ShieldCheck, text: 'Pagamento via PIX com comprovante' },
   { icon: Truck, text: 'Entrega ou retirada no local' },
 ];
-
-const quoteLink = (title: string) => whatsappLink(`Olá! Vim pelo site e gostaria de um orçamento de ${title}.`);
-
-function ServiceCard({ service }: { service: Service }) {
-  const content = (
-    <>
-      <img
-        src={service.image}
-        alt={`${service.title} — ${service.description}`}
-        loading="lazy"
-        className="block w-full transition duration-500 group-hover:scale-[1.03]"
-      />
-      <span className="flex items-center justify-between gap-2 border-t border-line bg-panel px-4 py-3 text-sm font-medium">
-        <span className="text-ink">{service.to ? 'Calcular preço e pedir' : 'Orçamento pelo WhatsApp'}</span>
-        <ArrowRight className="h-4 w-4 text-brand-600 transition group-hover:translate-x-1" />
-      </span>
-    </>
-  );
-  const className =
-    'group mb-4 block break-inside-avoid overflow-hidden rounded-2xl border border-line bg-panel transition hover:-translate-y-1 hover:border-brand-400/60 hover:shadow-gold';
-
-  if (service.to) {
-    return (
-      <Link to={service.to} className={className}>
-        {content}
-      </Link>
-    );
-  }
-  const href = quoteLink(service.title);
-  return href ? (
-    <a href={href} target="_blank" rel="noopener noreferrer" className={className}>
-      {content}
-    </a>
-  ) : (
-    <Link to="/contato" className={className}>
-      {content}
-    </Link>
-  );
-}
 
 export default function Home() {
   const wa = whatsappLink('Olá! Vim pelo site e gostaria de fazer um orçamento.');
@@ -71,7 +32,7 @@ export default function Home() {
               'radial-gradient(60% 60% at 85% 20%, rgba(232,196,99,0.22) 0%, rgba(255,255,255,0) 60%), linear-gradient(180deg, #FFFDF8 0%, #FFFFFF 100%)',
           }}
         />
-        <div className="container-page relative grid gap-12 py-16 sm:py-24 lg:grid-cols-[1.1fr_1fr] lg:items-center">
+        <div className="container-page relative grid gap-12 py-12 sm:py-16 lg:grid-cols-[1.1fr_1fr] lg:items-center">
           <div>
             <p className="eyebrow">Gráfica · Comunicação visual · Impressão 3D</p>
             <h1 className="mt-5 font-display text-4xl font-extrabold uppercase leading-[1.05] tracking-tight sm:text-6xl">
@@ -105,29 +66,13 @@ export default function Home() {
             </ul>
           </div>
 
-          {/* Carrossel: um slide por produto + área do lojista (troca a cada 10 s) */}
-          <HeroCarousel />
+          {/* Vitrine das peças 3D já produzidas (Painel → Catálogo 3D) */}
+          <HomeCatalogShowcase />
         </div>
       </section>
 
-      {/* SERVIÇOS */}
-      <section id="servicos" className="container-page scroll-mt-20 py-16 sm:py-20">
-        <div className="mb-10 max-w-2xl">
-          <p className="eyebrow">Nossos serviços</p>
-          <h2 className="mt-3 font-display text-3xl font-bold uppercase tracking-tight sm:text-4xl">
-            Tudo o que sua marca <span className="text-gold">precisa</span>
-          </h2>
-          <p className="mt-3 text-ink-soft">
-            Banners, adesivos e impressão 3D você pede direto pelo site. Para os demais, é só clicar e pedir seu orçamento pelo
-            WhatsApp.
-          </p>
-        </div>
-        <div className="columns-1 gap-4 sm:columns-2 lg:columns-4">
-          {SERVICES.map((s) => (
-            <ServiceCard key={s.slug} service={s} />
-          ))}
-        </div>
-      </section>
+      {/* ÍNDICE DE PRODUTOS (com as artes de cada serviço) */}
+      <ProductIndex />
 
       {/* COMO FUNCIONA */}
       <section className="border-y border-line bg-muted">

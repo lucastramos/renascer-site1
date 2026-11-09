@@ -5,10 +5,10 @@ import { formatCurrency } from '../lib/format';
 import { whatsappLink } from '../lib/whatsapp';
 import { catalogPhotoUrl, listCatalog, type CatalogItem } from '../services/catalogService';
 
-const priceLabel = (it: CatalogItem) =>
+export const priceLabel = (it: CatalogItem) =>
   it.price_from != null ? `A partir de ${formatCurrency(it.price_from)}` : 'Sob consulta';
 
-function Lightbox({
+export function CatalogLightbox({
   item,
   onClose,
   onOrder,
@@ -183,7 +183,7 @@ export function CatalogGallery({ onOrder }: { onOrder?: (item: CatalogItem) => v
       </div>
 
       {open && (
-        <Lightbox
+        <CatalogLightbox
           item={open}
           onClose={() => setOpen(null)}
           onOrder={
