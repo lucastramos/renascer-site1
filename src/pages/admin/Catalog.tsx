@@ -8,6 +8,7 @@ import {
   Eye,
   EyeOff,
   ImagePlus,
+  Layers,
   Pencil,
   Plus,
   Star,
@@ -24,23 +25,137 @@ import {
   deleteCatalogItem,
   isMissingCatalogTable,
   listCatalog,
+  listResellerTiers,
   removeCatalogPhotos,
+  saveResellerTiers,
   updateCatalogItem,
   uploadCatalogPhoto,
   validateCatalogPhoto,
   type CatalogItem,
+  type ResellerTier,
 } from '../../services/catalogService';
 
 /** Foto na lista do formulário: já enviada (path) ou nova (file, ainda não enviada). */
 type Photo = { key: string; path?: string; file?: File; preview: string };
 
+/** Linha da tabela de preço por quantidade (texto como digitado). */
+type TierRow = { key: string; qty: string; price: string };
+const toRow = (t: ResellerTier): TierRow => ({
+  key: crypto.randomUUID(),
+  qty: String(t.min_qty),
+  price: String(t.unit_price).replace('.', ','),
+});
+
+/** Faixas de preço por quantidade para revendedores. */
+function ResellerTiersEditor({
+  rows,
+  setRows,
+  available,
+  disabled,
+}: {
+  rows: TierRow[];
+  setRows: (fn: (cur: TierRow[]) => TierRow[]) => void;
+  available: boolean;
+  disabled: boolean;
+}) {
+  const update = (key: string, field: 'qty' | 'price', value: string) =>
+    setRows((cur) => cur.map((r) => (r.key === key ? { ...r, [field]: value } : r)));
+
+  return (
+    <div className="rounded-xl border border-line bg-muted/60 p-4">
+      <div className="mb-1 flex items-center gap-2">
+        <Layers className="h-4 w-4 text-brand-600" />
+        <p className="text-sm font-semibold">Preço por quantidade para revendedores</p>
+        <span className="text-xs text-ink-faint">— opcional</span>
+      </div>
+      <p className="mb-3 text-xs text-ink-soft">
+        Só revendedores aprovados veem esta tabela. Clientes comuns veem apenas o "preço a partir de".
+      </p>
+
+      {!available ? (
+        <Alert variant="warning">
+          Para usar o preço por quantidade, rode o arquivo <code>supabase/006_revendedor_catalogo.sql</code> no SQL Editor do Supabase.
+        </Alert>
+      ) : (
+        <>
+          {rows.length > 0 && (
+            <div className="mb-2 hidden grid-cols-[1fr_1fr_40px] gap-2 px-1 text-[11px] font-medium uppercase tracking-wide text-ink-faint sm:grid">
+              <span>A partir de (unidades)</span>
+              <span>Preço por unidade (R$)</span>
+              <span />
+            </div>
+          )}
+          <div className="space-y-2">
+            {rows.map((r) => (
+              <div key={r.key} className="grid grid-cols-[1fr_1fr_40px] items-center gap-2">
+                <div className="relative">
+                  <input
+                    className="input pr-10"
+                    inputMode="numeric"
+                    placeholder="Ex.: 10"
+                    value={r.qty}
+                    disabled={disabled}
+                    aria-label="A partir de quantas unidades"
+                    onChange={(e) => update(r.key, 'qty', e.target.value.replace(/\D/g, ''))}
+                  />
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-ink-faint">un.</span>
+                </div>
+                <div className="relative">
+                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ink-faint">R$</span>
+                  <input
+                    className="input pl-9"
+                    inputMode="decimal"
+                    placeholder="0,00"
+                    value={r.price}
+                    disabled={disabled}
+                    aria-label="Preço por unidade"
+                    onChange={(e) => update(r.key, 'price', e.target.value)}
+                  />
+                </div>
+                <button
+                  type="button"
+                  className="btn-ghost px-2 text-red-600 hover:bg-red-50"
+                  title="Remover faixa"
+                  disabled={disabled}
+                  onClick={() => setRows((cur) => cur.filter((x) => x.key !== r.key))}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+          <button
+            type="button"
+            className="btn-secondary mt-3 py-2 text-xs"
+            disabled={disabled || rows.length >= 8}
+            onClick={() => {
+              const last = rows[rows.length - 1];
+              const suggestion = last && Number(last.qty) > 0 ? String(Number(last.qty) * (rows.length === 1 ? 5 : 2)) : rows.length ? '' : '10';
+              setRows((cur) => [...cur, { key: crypto.randomUUID(), qty: suggestion, price: '' }]);
+            }}
+          >
+            <Plus className="h-3.5 w-3.5" /> Adicionar faixa de quantidade
+          </button>
+          {rows.length === 0 && (
+            <p className="mt-2 text-xs text-ink-faint">Ex.: a partir de 10 un. → R$ 55,00 cada; a partir de 50 un. → R$ 45,00 cada.</p>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 function CatalogForm({
   item,
+  tiers,
+  tiersAvailable,
   nextOrder,
   onClose,
   onSaved,
 }: {
   item: CatalogItem | null;
+  tiers: ResellerTier[];
+  tiersAvailable: boolean;
   nextOrder: number;
   onClose: () => void;
   onSaved: () => void;
@@ -52,6 +167,7 @@ function CatalogForm({
   const [photos, setPhotos] = useState<Photo[]>(
     () => item?.images.map((p) => ({ key: p, path: p, preview: catalogPhotoUrl(p) })) ?? [],
   );
+  const [tierRows, setTierRows] = useState<TierRow[]>(() => tiers.map(toRow));
   const [error, setError] = useState<string | null>(null);
   const [progress, setProgress] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -109,6 +225,19 @@ function CatalogForm({
     }
     if (photos.length === 0) return setError('Adicione pelo menos uma foto da peça.');
 
+    // Faixas de revendedor: ignora linhas totalmente vazias
+    const tiersToSave: ResellerTier[] = [];
+    for (const r of tierRows) {
+      if (!r.qty.trim() && !r.price.trim()) continue;
+      const q = Number(r.qty);
+      const v = parseDecimal(r.price);
+      if (!Number.isInteger(q) || q < 1) return setError('Na tabela de revendedor, informe a quantidade mínima (1 ou mais).');
+      if (!Number.isFinite(v) || v < 0) return setError(`Na tabela de revendedor, informe o preço para ${q} unidades.`);
+      if (tiersToSave.some((t) => t.min_qty === q)) return setError(`A quantidade ${q} aparece duas vezes na tabela de revendedor.`);
+      tiersToSave.push({ min_qty: q, unit_price: Math.round(v * 100) / 100 });
+    }
+    tiersToSave.sort((a, b) => a.min_qty - b.min_qty);
+
     const uploaded: string[] = [];
     try {
       const paths: string[] = [];
@@ -132,12 +261,18 @@ function CatalogForm({
         images: paths,
         active,
       };
+      let itemId: string;
       if (item) {
         await updateCatalogItem(item.id, input);
+        itemId = item.id;
         const dropped = item.images.filter((p) => !paths.includes(p));
         if (dropped.length) await removeCatalogPhotos(dropped).catch(() => undefined);
       } else {
-        await createCatalogItem({ ...input, sort_order: nextOrder });
+        itemId = await createCatalogItem({ ...input, sort_order: nextOrder });
+      }
+      if (tiersAvailable) {
+        const before = JSON.stringify(tiers);
+        if (JSON.stringify(tiersToSave) !== before) await saveResellerTiers(itemId, tiersToSave);
       }
       onSaved();
     } catch (err) {
@@ -229,6 +364,8 @@ function CatalogForm({
           onChange={(e) => setDescription(e.target.value)}
         />
       </div>
+      <ResellerTiersEditor rows={tierRows} setRows={setTierRows} available={tiersAvailable} disabled={busy} />
+
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" className="h-4 w-4 accent-brand-500" checked={active} onChange={(e) => setActive(e.target.checked)} />
         Mostrar no site
@@ -249,6 +386,8 @@ function CatalogForm({
 
 export default function AdminCatalog() {
   const [items, setItems] = useState<CatalogItem[] | null>(null);
+  // null = tabela de faixas ainda não criada (falta o 006)
+  const [tiers, setTiers] = useState<Record<string, ResellerTier[]> | null>({});
   const [error, setError] = useState<unknown>(null);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<CatalogItem | 'new' | null>(null);
@@ -258,7 +397,12 @@ export default function AdminCatalog() {
   const reload = async () => {
     setLoading(true);
     try {
-      setItems(await listCatalog({ includeInactive: true }));
+      const [list, tierMap] = await Promise.all([
+        listCatalog({ includeInactive: true }),
+        listResellerTiers().catch(() => null),
+      ]);
+      setItems(list);
+      setTiers(tierMap);
       setError(null);
     } catch (e) {
       setError(e);
@@ -331,6 +475,8 @@ export default function AdminCatalog() {
             <CatalogForm
               key={editing === 'new' ? 'new' : editing.id}
               item={editing === 'new' ? null : editing}
+              tiers={editing === 'new' ? [] : tiers?.[editing.id] ?? []}
+              tiersAvailable={tiers !== null}
               nextOrder={nextOrder}
               onClose={() => setEditing(null)}
               onSaved={() => {
@@ -372,10 +518,16 @@ export default function AdminCatalog() {
                     )}
                   </div>
                   <div className="flex flex-1 flex-col p-4">
-                    <h3 className="font-semibold">{it.name}</h3>
+                    <h3 className="font-semibold [overflow-wrap:anywhere]">{it.name}</h3>
                     <p className="mt-0.5 text-sm text-brand-700">
                       {it.price_from != null ? `A partir de ${formatCurrency(it.price_from)}` : 'Sob consulta'}
                     </p>
+                    {tiers?.[it.id]?.length ? (
+                      <p className="mt-1 inline-flex items-center gap-1 text-xs text-ink-soft">
+                        <Layers className="h-3.5 w-3.5 text-brand-600" />
+                        Revenda: {tiers[it.id].map((t) => `${t.min_qty}+ un. ${formatCurrency(t.unit_price)}`).join(' · ')}
+                      </p>
+                    ) : null}
                     {it.description && <p className="mt-2 line-clamp-2 text-xs text-ink-soft">{it.description}</p>}
                     <div className="mt-auto flex items-center gap-1 pt-4">
                       <button type="button" className="btn-secondary px-3 py-1.5 text-xs" onClick={() => { setEditing(it); window.scrollTo({ top: 0, behavior: 'smooth' }); }} disabled={busyId !== null}>

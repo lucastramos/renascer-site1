@@ -3,7 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Box } from 'lucide-react';
 import { useAsync } from '../hooks/useAsync';
 import { catalogPhotoUrl, listCatalog, type CatalogItem } from '../services/catalogService';
-import { CatalogLightbox, priceLabel } from './CatalogGallery';
+import { CatalogLightbox, lowestTier, priceLabel, useResellerTiers } from './CatalogGallery';
+import { formatCurrency } from '../lib/format';
 
 const CATALOG_PAGE = '/produtos/impressao-3d';
 
@@ -16,6 +17,7 @@ export function HomeCatalogShowcase() {
   const navigate = useNavigate();
   const { data, loading } = useAsync(() => listCatalog().catch(() => [] as CatalogItem[]), []);
   const [open, setOpen] = useState<CatalogItem | null>(null);
+  const { tiers, isReseller } = useResellerTiers();
 
   const items = (data ?? []).filter((it) => it.images.length > 0);
   const shown = items.slice(0, 4);
@@ -69,8 +71,10 @@ export function HomeCatalogShowcase() {
               }`}
             />
             <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-3 pt-10 text-white">
-              <span className="line-clamp-2 block text-sm font-semibold leading-tight">{it.name}</span>
-              <span className="mt-0.5 block text-xs text-[#f0d58c]">{priceLabel(it)}</span>
+              <span className="line-clamp-2 block text-sm font-semibold leading-tight [overflow-wrap:anywhere]">{it.name}</span>
+              <span className="mt-0.5 block text-xs text-[#f0d58c]">
+                {lowestTier(tiers[it.id]) != null ? `Revenda desde ${formatCurrency(lowestTier(tiers[it.id]))}` : priceLabel(it)}
+              </span>
             </span>
           </button>
         ))}
@@ -83,6 +87,8 @@ export function HomeCatalogShowcase() {
       {open && (
         <CatalogLightbox
           item={open}
+          tiers={tiers[open.id]}
+          isReseller={isReseller}
           onClose={() => setOpen(null)}
           onOrder={(it) => {
             setOpen(null);

@@ -33,9 +33,9 @@ export type ResellerStatus = 'nenhum' | 'pendente' | 'aprovado' | 'recusado';
 
 export const RESELLER_STATUS_LABEL: Record<ResellerStatus, string> = {
   nenhum: '—',
-  pendente: 'Lojista: aguardando',
-  aprovado: 'Lojista',
-  recusado: 'Lojista recusado',
+  pendente: 'Revendedor: aguardando',
+  aprovado: 'Revendedor',
+  recusado: 'Revendedor recusado',
 };
 
 export interface Profile {
@@ -45,7 +45,7 @@ export interface Profile {
   phone: string | null;
   role: Role;
   created_at: string;
-  // Área do lojista (colunas criadas por supabase/003_lojistas.sql)
+  // Área do revendedor (colunas criadas por supabase/003_lojistas.sql)
   reseller_status?: ResellerStatus;
   reseller_discount?: number;
   company_name?: string | null;
@@ -60,7 +60,7 @@ export interface Product {
   description: string | null;
   pricing_type: PricingType;
   price_per_m2: number | null;
-  /** Preço por m² para lojistas aprovados (vazio = usa o % de desconto do lojista). */
+  /** Preço por m² para revendedores aprovados (vazio = usa o % de desconto do revendedor). */
   reseller_price_per_m2?: number | null;
   active: boolean;
   created_at: string;
@@ -100,9 +100,9 @@ export interface Order {
   payment_proof_uploaded_at: string | null;
   payment_reviewed_at: string | null;
   payment_note: string | null;
-  /** Desconto de lojista aplicado no pedido (%). */
+  /** Desconto de revendedor aplicado no pedido (%). */
   discount_percent?: number;
-  /** Pedido feito por lojista aprovado. */
+  /** Pedido feito por revendedor aprovado. */
   reseller_order?: boolean;
   created_at: string;
   updated_at: string;

@@ -10,7 +10,7 @@ const LINKS = [
   { to: '/', label: 'Início', end: true },
   ...CATEGORIES.map((c) => ({ to: `/produtos/${c.slug}`, label: c.label, end: false })),
   { to: '/meus-pedidos', label: 'Meus Pedidos', end: false },
-  { to: '/lojista', label: 'Lojista', end: false },
+  { to: '/revendedor', label: 'Revendedor', end: false },
   { to: '/contato', label: 'Contato', end: false },
 ];
 

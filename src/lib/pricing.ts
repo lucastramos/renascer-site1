@@ -14,7 +14,7 @@ export const calcArea = (w: number | null, h: number | null) => (w && h ? round(
  * Prévia do subtotal no navegador. O valor oficial é recalculado no banco
  * (função create_order), com o preço vigente do produto.
  */
-/** Quem está comprando: cliente comum ou lojista aprovado (com % opcional). */
+/** Quem está comprando: cliente comum ou revendedor aprovado (com % opcional). */
 export interface PriceTier {
   reseller: boolean;
   discount: number;
@@ -24,7 +24,7 @@ export const COMMON_TIER: PriceTier = { reseller: false, discount: 0 };
 
 /**
  * Preço por m² que o cliente paga (mesma regra do banco):
- * lojista → preço lojista do produto, se houver; senão preço comum − % do lojista.
+ * revendedor → preço revendedor do produto, se houver; senão preço comum − % do revendedor.
  */
 export function unitPrice(p: Product, tier: PriceTier = COMMON_TIER): number | null {
   if (!isPricedByArea(p)) return null;

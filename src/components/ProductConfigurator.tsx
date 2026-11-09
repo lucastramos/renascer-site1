@@ -126,7 +126,7 @@ export function ProductConfigurator({ product, presetNotes }: { product: Product
           </span>
           {discounted && (
             <span className="mt-1 block text-[11px] font-semibold uppercase tracking-wide text-green-700">
-              Preço de lojista
+              Preço de revendedor
             </span>
           )}
         </div>

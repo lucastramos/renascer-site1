@@ -16,9 +16,9 @@ interface AuthContextValue {
   profile: Profile | null;
   loading: boolean;
   isAdmin: boolean;
-  /** % de desconto do lojista aprovado (0 para os demais). */
+  /** % de desconto do revendedor aprovado (0 para os demais). */
   resellerDiscount: number;
-  /** Faixa de preço de quem está logado (comum ou lojista). */
+  /** Faixa de preço de quem está logado (comum ou revendedor). */
   priceTier: PriceTier;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (input: SignUpInput) => Promise<{ needsConfirmation: boolean }>;

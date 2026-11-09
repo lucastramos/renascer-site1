@@ -1,12 +1,12 @@
 import { supabase } from '../lib/supabase';
 
-/** Cliente: pede para virar lojista (fica "pendente" até o proprietário aprovar). */
+/** Cliente: pede para virar revendedor (fica "pendente" até o proprietário aprovar). */
 export async function requestReseller(company: string, document: string) {
   const { error } = await supabase.rpc('request_reseller', { p_company: company, p_document: document });
   if (error) throw error;
 }
 
-/** Admin: aprova (com % de desconto) ou recusa um lojista. */
+/** Admin: aprova (com % de desconto) ou recusa um revendedor. */
 export async function reviewReseller(userId: string, approve: boolean, discount = 0) {
   const { error } = await supabase.rpc('review_reseller', {
     p_user: userId,
@@ -16,7 +16,7 @@ export async function reviewReseller(userId: string, approve: boolean, discount 
   if (error) throw error;
 }
 
-/** Quantos pedidos de lojista aguardam aprovação. */
+/** Quantos pedidos de revendedor aguardam aprovação. */
 export async function countPendingResellers() {
   const { count, error } = await supabase
     .from('profiles')

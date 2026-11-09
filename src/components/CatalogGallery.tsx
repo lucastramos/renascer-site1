@@ -1,19 +1,71 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, MessageCircle, ShoppingBag, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { BadgePercent, ChevronLeft, ChevronRight, Layers, MessageCircle, ShoppingBag, X } from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
 import { useAsync } from '../hooks/useAsync';
 import { formatCurrency } from '../lib/format';
 import { whatsappLink } from '../lib/whatsapp';
-import { catalogPhotoUrl, listCatalog, type CatalogItem } from '../services/catalogService';
+import { catalogPhotoUrl, listCatalog, listResellerTiers, type CatalogItem, type ResellerTier } from '../services/catalogService';
 
 export const priceLabel = (it: CatalogItem) =>
   it.price_from != null ? `A partir de ${formatCurrency(it.price_from)}` : 'Sob consulta';
 
+/**
+ * Tabela de preço por quantidade (só carrega para revendedor aprovado ou proprietário;
+ * o banco também bloqueia para os demais).
+ */
+export function useResellerTiers() {
+  const { session, priceTier, isAdmin } = useAuth();
+  const canSee = !!session && (priceTier.reseller || isAdmin);
+  const { data } = useAsync<Record<string, ResellerTier[]>>(
+    () => (canSee ? listResellerTiers().catch(() => ({})) : Promise.resolve({})),
+    [canSee, session?.user.id],
+  );
+  const tiers: Record<string, ResellerTier[]> = data ?? {};
+  return { tiers, isReseller: priceTier.reseller, isAdmin };
+}
+
+/** Menor preço de revenda da peça (para o selo do card). */
+export const lowestTier = (tiers?: ResellerTier[]) =>
+  tiers?.length ? Math.min(...tiers.map((t) => t.unit_price)) : null;
+
+function ResellerTable({ tiers }: { tiers: ResellerTier[] }) {
+  return (
+    <div className="rounded-xl border border-brand-200 bg-brand-50 p-3">
+      <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-brand-700">
+        <Layers className="h-3.5 w-3.5" /> Preço de revendedor
+      </p>
+      <table className="w-full text-sm">
+        <tbody>
+          {tiers.map((t, i) => {
+            const next = tiers[i + 1];
+            return (
+              <tr key={t.min_qty} className="border-t border-brand-200/70 first:border-0">
+                <td className="py-1.5 text-ink-soft">
+                  {next ? `${t.min_qty} a ${next.min_qty - 1} un.` : `${t.min_qty}+ un.`}
+                </td>
+                <td className="py-1.5 text-right font-semibold">
+                  {formatCurrency(t.unit_price)} <span className="text-xs font-normal text-ink-soft">/un.</span>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 export function CatalogLightbox({
   item,
+  tiers,
+  isReseller = false,
   onClose,
   onOrder,
 }: {
   item: CatalogItem;
+  tiers?: ResellerTier[];
+  isReseller?: boolean;
   onClose: () => void;
   onOrder?: (item: CatalogItem) => void;
 }) {
@@ -54,7 +106,7 @@ export function CatalogLightbox({
         onClick={(e) => e.stopPropagation()}
       >
         <div
-          className="relative flex min-h-0 flex-1 items-center justify-center bg-muted"
+          className="relative flex min-h-0 min-w-0 flex-1 items-center justify-center bg-muted"
           onTouchStart={(e) => (touchX.current = e.touches[0].clientX)}
           onTouchEnd={(e) => {
             if (touchX.current == null) return;
@@ -83,11 +135,11 @@ export function CatalogLightbox({
           )}
         </div>
 
-        <div className="flex w-full flex-col gap-4 overflow-y-auto p-5 md:w-80 md:p-6">
+        <div className="flex w-full min-w-0 flex-col gap-4 overflow-y-auto p-5 md:w-80 md:shrink-0 md:p-6">
           <div className="flex items-start justify-between gap-3">
-            <div>
+            <div className="min-w-0">
               <p className="eyebrow">Peça produzida por nós</p>
-              <h3 className="mt-1 font-display text-xl font-bold">{item.name}</h3>
+              <h3 className="mt-1 font-display text-xl font-bold [overflow-wrap:anywhere]">{item.name}</h3>
               <p className="mt-1 font-semibold text-brand-700">{priceLabel(item)}</p>
             </div>
             <button ref={closeRef} type="button" onClick={onClose} className="btn-ghost -mr-2 -mt-1 px-2" aria-label="Fechar">
@@ -95,6 +147,22 @@ export function CatalogLightbox({
             </button>
           </div>
           {item.description && <p className="whitespace-pre-line text-sm text-ink-soft">{item.description}</p>}
+
+          {tiers && tiers.length > 0 ? (
+            <ResellerTable tiers={tiers} />
+          ) : (
+            !isReseller && (
+              <Link
+                to="/revendedor"
+                className="flex items-center gap-2 rounded-xl border border-line px-3 py-2 text-xs text-ink-soft transition hover:border-brand-400 hover:text-ink"
+              >
+                <BadgePercent className="h-4 w-4 shrink-0 text-brand-600" />
+                <span>
+                  É revendedor? <span className="font-semibold text-brand-700">Cadastre-se</span> e veja o preço por quantidade.
+                </span>
+              </Link>
+            )
+          )}
 
           {total > 1 && (
             <div className="grid grid-cols-4 gap-2">
@@ -137,6 +205,7 @@ export function CatalogLightbox({
 export function CatalogGallery({ onOrder }: { onOrder?: (item: CatalogItem) => void }) {
   const { data } = useAsync(() => listCatalog().catch(() => [] as CatalogItem[]), []);
   const [open, setOpen] = useState<CatalogItem | null>(null);
+  const { tiers, isReseller } = useResellerTiers();
 
   const items = data?.filter((it) => it.images.length > 0) ?? [];
   if (items.length === 0) return null;
@@ -175,8 +244,13 @@ export function CatalogGallery({ onOrder }: { onOrder?: (item: CatalogItem) => v
               )}
             </div>
             <div className="p-3 sm:p-4">
-              <h3 className="line-clamp-2 text-sm font-semibold sm:text-base">{it.name}</h3>
+              <h3 className="line-clamp-2 text-sm font-semibold [overflow-wrap:anywhere] sm:text-base">{it.name}</h3>
               <p className="mt-0.5 text-xs font-medium text-brand-700 sm:text-sm">{priceLabel(it)}</p>
+              {lowestTier(tiers[it.id]) != null && (
+                <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-medium text-brand-700 ring-1 ring-inset ring-brand-200">
+                  <Layers className="h-3 w-3" /> Revenda desde {formatCurrency(lowestTier(tiers[it.id]))}
+                </p>
+              )}
             </div>
           </button>
         ))}
@@ -185,6 +259,8 @@ export function CatalogGallery({ onOrder }: { onOrder?: (item: CatalogItem) => v
       {open && (
         <CatalogLightbox
           item={open}
+          tiers={tiers[open.id]}
+          isReseller={isReseller}
           onClose={() => setOpen(null)}
           onOrder={
             onOrder &&

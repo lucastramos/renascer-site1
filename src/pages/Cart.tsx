@@ -80,7 +80,7 @@ export default function Cart() {
             <span className="text-2xl font-semibold">{formatCurrency(total)}</span>
           </div>
           {priceTier.reseller && (
-            <p className="text-sm font-medium text-green-700">Preços de lojista aplicados.</p>
+            <p className="text-sm font-medium text-green-700">Preços de revendedor aplicados.</p>
           )}
           {hasQuote && (
             <Alert variant="warning">Itens sob orçamento serão precificados pela nossa equipe após a análise.</Alert>

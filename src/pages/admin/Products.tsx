@@ -63,7 +63,7 @@ function ProductForm({ initial, supportsReseller, onCancel, onSubmit }: {
       if (p === undefined) return setError('Informe um preço comum por m² válido.');
       price = p;
       const r = readPrice(form.resellerPrice, false);
-      if (r === undefined) return setError('Preço de lojista inválido.');
+      if (r === undefined) return setError('Preço de revendedor inválido.');
       resellerPrice = r;
     }
     setSaving(true);
@@ -110,7 +110,7 @@ function ProductForm({ initial, supportsReseller, onCancel, onSubmit }: {
           value={byArea ? form.price : ''} onChange={(e) => setForm({ ...form, price: e.target.value })} />
       </div>
       <div>
-        <label className="label" htmlFor="rprice">Preço lojista (R$/m²) <span className="font-normal text-ink-soft">— opcional</span></label>
+        <label className="label" htmlFor="rprice">Preço revendedor (R$/m²) <span className="font-normal text-ink-soft">— opcional</span></label>
         <input id="rprice" className="input" inputMode="decimal" placeholder="Ex.: 45,00" disabled={!byArea || !supportsReseller}
           value={byArea ? form.resellerPrice : ''} onChange={(e) => setForm({ ...form, resellerPrice: e.target.value })} />
       </div>
@@ -146,7 +146,7 @@ function PriceEditor({ product, supportsReseller, onSaved }: { product: Product;
     const c = readPrice(common, true);
     if (c === undefined) return setError('Preço comum inválido.');
     const r = readPrice(reseller, false);
-    if (r === undefined) return setError('Preço de lojista inválido.');
+    if (r === undefined) return setError('Preço de revendedor inválido.');
     setSaving(true);
     try {
       await updateProduct(product.id, { price_per_m2: c, ...(supportsReseller ? { reseller_price_per_m2: r } : {}) });
@@ -188,7 +188,7 @@ function PriceEditor({ product, supportsReseller, onSaved }: { product: Product;
     <div>
       <div className="flex flex-wrap items-end gap-2">
         {field(`c-${product.id}`, common, setCommon, User, 'Comum /m²', '60,00')}
-        {field(`r-${product.id}`, reseller, setReseller, Store, 'Lojista /m²', supportsReseller ? 'opcional' : '—', !supportsReseller)}
+        {field(`r-${product.id}`, reseller, setReseller, Store, 'Revendedor /m²', supportsReseller ? 'opcional' : '—', !supportsReseller)}
         <button
           type="button"
           className={`btn px-3 py-2 ${changed ? 'bg-green-600 text-white hover:bg-green-700' : 'border border-line text-ink-faint'}`}
@@ -203,7 +203,7 @@ function PriceEditor({ product, supportsReseller, onSaved }: { product: Product;
       {saved && <p className="mt-1 text-xs font-medium text-green-700">Preços salvos.</p>}
       {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
       {supportsReseller && !reseller.trim() && (
-        <p className="mt-1 text-[11px] text-ink-faint">Sem preço de lojista: o lojista paga o comum menos o desconto do cadastro dele.</p>
+        <p className="mt-1 text-[11px] text-ink-faint">Sem preço de revendedor: o revendedor paga o comum menos o desconto do cadastro dele.</p>
       )}
     </div>
   );
@@ -213,7 +213,7 @@ export default function AdminProducts() {
   const { data, loading, error, reload } = useAsync(() => listProducts({ includeInactive: true }), []);
   const [editing, setEditing] = useState<Product | 'new' | null>(null);
   const [toggleError, setToggleError] = useState<string | null>(null);
-  // A coluna de preço de lojista existe depois de rodar supabase/004_preco_lojista.sql
+  // A coluna de preço de revendedor existe depois de rodar supabase/004_preco_lojista.sql
   const supportsReseller = !!data?.length && data.some((p) => 'reseller_price_per_m2' in p);
 
   const toggleActive = async (p: Product) => {
@@ -230,7 +230,7 @@ export default function AdminProducts() {
     <div className="mx-auto max-w-6xl">
       <PageHeader
         title="Produtos e preços"
-        subtitle="Preço por m² para cliente comum e para lojista. Alterações valem para novos pedidos; pedidos já feitos mantêm o valor da época."
+        subtitle="Preço por m² para cliente comum e para revendedor. Alterações valem para novos pedidos; pedidos já feitos mantêm o valor da época."
         action={
           editing === null && (
             <button type="button" className="btn-primary shrink-0 whitespace-nowrap" onClick={() => setEditing('new')}>
@@ -243,7 +243,7 @@ export default function AdminProducts() {
       {data && data.length > 0 && !supportsReseller && (
         <div className="mb-4">
           <Alert variant="warning">
-            Para definir o preço de lojista, rode o arquivo <code>supabase/004_preco_lojista.sql</code> no SQL Editor do Supabase.
+            Para definir o preço de revendedor, rode o arquivo <code>supabase/004_preco_lojista.sql</code> no SQL Editor do Supabase.
           </Alert>
         </div>
       )}

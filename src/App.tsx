@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { PublicLayout } from './components/PublicLayout';
 import { LoadingState } from './components/ui';
@@ -57,7 +57,8 @@ export default function App() {
               <Route index element={<Home />} />
               <Route path="produtos/:slug" element={<ProductPage />} />
               <Route path="contato" element={<Contact />} />
-              <Route path="lojista" element={<Reseller />} />
+              <Route path="revendedor" element={<Reseller />} />
+              <Route path="lojista" element={<Navigate to="/revendedor" replace />} />
               <Route path="carrinho" element={<Cart />} />
               <Route path="entrar" element={<Login />} />
               <Route path="cadastro" element={<Register />} />

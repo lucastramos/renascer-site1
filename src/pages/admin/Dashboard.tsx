@@ -63,7 +63,7 @@ export default function Dashboard() {
 
   // Comprovantes enviados pelos clientes que ainda não foram conferidos
   const proofs = useAsync(countProofsToReview, []);
-  // Lojistas aguardando aprovação (vazio se a migração 003 ainda não foi rodada)
+  // Revendedores aguardando aprovação (vazio se a migração 003 ainda não foi rodada)
   const resellers = useAsync(countPendingResellers, []);
 
   // Métricas do período filtrado
@@ -103,7 +103,7 @@ export default function Dashboard() {
         >
           <Store className="h-5 w-5 shrink-0" />
           <span className="flex-1 text-sm">
-            <strong>{resellers.data}</strong> pedido{resellers.data > 1 ? 's' : ''} de cadastro de lojista aguardando aprovação
+            <strong>{resellers.data}</strong> pedido{resellers.data > 1 ? 's' : ''} de cadastro de revendedor aguardando aprovação
           </span>
           <span className="inline-flex items-center gap-1 text-sm font-semibold">
             Ver <ArrowRight className="h-4 w-4" />

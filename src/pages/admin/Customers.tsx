@@ -8,9 +8,9 @@ import { formatCurrency, formatDate, parseDecimal } from '../../lib/format';
 import { listCustomers, type CustomerRow } from '../../services/customersService';
 import { formatDocument, reviewReseller } from '../../services/resellerService';
 
-type Tab = 'todos' | 'pendentes' | 'lojistas';
+type Tab = 'todos' | 'pendentes' | 'revendedores';
 
-/** Situação de lojista do cliente + ações do proprietário. */
+/** Situação de revendedor do cliente + ações do proprietário. */
 function ResellerCell({ customer, onChanged }: { customer: CustomerRow; onChanged: () => void }) {
   const status = customer.reseller_status ?? 'nenhum';
   const [editing, setEditing] = useState(status === 'pendente');
@@ -24,7 +24,7 @@ function ResellerCell({ customer, onChanged }: { customer: CustomerRow; onChange
     setError(null);
     const pct = parseDecimal(discount);
     if (approve && (!Number.isFinite(pct) || pct < 0 || pct > 90)) return setError('Desconto entre 0% e 90%.');
-    if (!approve && !confirm(status === 'aprovado' ? 'Remover o desconto de lojista deste cliente?' : 'Recusar este lojista?')) return;
+    if (!approve && !confirm(status === 'aprovado' ? 'Remover o desconto de revendedor deste cliente?' : 'Recusar este revendedor?')) return;
     setBusy(approve ? 'ok' : 'no');
     try {
       await reviewReseller(customer.id, approve, approve ? pct : 0);
@@ -47,7 +47,7 @@ function ResellerCell({ customer, onChanged }: { customer: CustomerRow; onChange
       <div className="space-y-1">
         {status === 'aprovado' ? (
           <span className="inline-flex rounded-full bg-green-50 px-2.5 py-1 text-xs font-medium text-green-700 ring-1 ring-inset ring-green-200">
-            Lojista{Number(customer.reseller_discount ?? 0) > 0 ? ` −${Number(customer.reseller_discount)}%` : ''}
+            Revendedor{Number(customer.reseller_discount ?? 0) > 0 ? ` −${Number(customer.reseller_discount)}%` : ''}
           </span>
         ) : status === 'recusado' ? (
           <span className="inline-flex rounded-full bg-red-50 px-2.5 py-1 text-xs font-medium text-red-700 ring-1 ring-inset ring-red-200">
@@ -58,7 +58,7 @@ function ResellerCell({ customer, onChanged }: { customer: CustomerRow; onChange
         )}
         {info}
         <button type="button" className="block text-xs font-medium text-brand-700 hover:underline" onClick={() => setEditing(true)}>
-          {status === 'aprovado' ? 'Alterar desconto extra' : 'Tornar lojista'}
+          {status === 'aprovado' ? 'Alterar desconto extra' : 'Tornar revendedor'}
         </button>
       </div>
     );
@@ -72,7 +72,7 @@ function ResellerCell({ customer, onChanged }: { customer: CustomerRow; onChange
         </span>
       )}
       {info}
-      <p className="text-[11px] text-ink-soft">Desconto extra (opcional) — vale nos produtos sem preço de lojista:</p>
+      <p className="text-[11px] text-ink-soft">Desconto extra (opcional) — vale nos produtos sem preço de revendedor:</p>
       <div className="flex items-center gap-1.5">
         <div className="relative w-20">
           <input
@@ -114,7 +114,7 @@ export default function AdminCustomers() {
   const filtered = useMemo(() => {
     let rows = data ?? [];
     if (tab === 'pendentes') rows = rows.filter((c) => c.reseller_status === 'pendente');
-    if (tab === 'lojistas') rows = rows.filter((c) => c.reseller_status === 'aprovado');
+    if (tab === 'revendedores') rows = rows.filter((c) => c.reseller_status === 'aprovado');
     const term = search.trim().toLowerCase();
     if (!term) return rows;
     return rows.filter(
@@ -128,18 +128,18 @@ export default function AdminCustomers() {
 
   const tabs: { id: Tab; label: string }[] = [
     { id: 'todos', label: `Todos${data ? ` (${data.length})` : ''}` },
-    { id: 'pendentes', label: `Lojistas aguardando (${pending})` },
-    { id: 'lojistas', label: `Lojistas (${resellers})` },
+    { id: 'pendentes', label: `Revendedores aguardando (${pending})` },
+    { id: 'revendedores', label: `Revendedores (${resellers})` },
   ];
 
   return (
     <div className="mx-auto max-w-6xl">
-      <PageHeader title="Clientes" subtitle="Clientes cadastrados e lojistas com desconto." />
+      <PageHeader title="Clientes" subtitle="Clientes cadastrados e revendedores com desconto." />
 
       {data && data.length > 0 && !hasResellerColumns && (
         <div className="mb-4">
           <Alert variant="warning">
-            Para usar a área do lojista, rode o arquivo <code>supabase/003_lojistas.sql</code> no SQL Editor do Supabase.
+            Para usar a área do revendedor, rode o arquivo <code>supabase/003_lojistas.sql</code> no SQL Editor do Supabase.
           </Alert>
         </div>
       )}
@@ -172,7 +172,7 @@ export default function AdminCustomers() {
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={tab === 'todos' ? <Users className="h-6 w-6" /> : <Store className="h-6 w-6" />}
-          title={tab === 'pendentes' ? 'Nenhum lojista aguardando aprovação' : 'Nenhum cliente encontrado'}
+          title={tab === 'pendentes' ? 'Nenhum revendedor aguardando aprovação' : 'Nenhum cliente encontrado'}
         />
       ) : (
         <div className="card overflow-x-auto p-0">
@@ -184,7 +184,7 @@ export default function AdminCustomers() {
                 <th className="th text-right">Pedidos</th>
                 <th className="th text-right">Total gasto</th>
                 <th className="th">Último pedido</th>
-                <th className="th">Lojista</th>
+                <th className="th">Revendedor</th>
               </tr>
             </thead>
             <tbody>

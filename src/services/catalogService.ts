@@ -34,9 +34,10 @@ export async function listCatalog(opts: { includeInactive?: boolean } = {}) {
   return (data ?? []) as CatalogItem[];
 }
 
-export async function createCatalogItem(input: CatalogInput) {
-  const { error } = await supabase.from('catalog_items').insert(input);
+export async function createCatalogItem(input: CatalogInput): Promise<string> {
+  const { data, error } = await supabase.from('catalog_items').insert(input).select('id').single();
   if (error) throw error;
+  return (data as { id: string }).id;
 }
 
 export async function updateCatalogItem(id: string, input: Partial<CatalogInput>) {
@@ -101,4 +102,38 @@ export async function uploadCatalogPhoto(file: File): Promise<string> {
 export async function removeCatalogPhotos(paths: string[]) {
   const own = paths.filter((p) => !/^https?:\/\//.test(p) && !p.startsWith('/'));
   if (own.length) await supabase.storage.from(CATALOG_BUCKET).remove(own);
+}
+
+// ---------------------------------------------------------------------
+// Preço por quantidade para revendedores (supabase/006_revendedor_catalogo.sql)
+// Só o proprietário e revendedores aprovados conseguem ler.
+// ---------------------------------------------------------------------
+export interface ResellerTier {
+  min_qty: number;
+  unit_price: number;
+}
+
+/** Faixas por peça (id → faixas em ordem de quantidade). Vazio para quem não pode ver. */
+export async function listResellerTiers(): Promise<Record<string, ResellerTier[]>> {
+  const { data, error } = await supabase
+    .from('catalog_reseller_prices')
+    .select('item_id, min_qty, unit_price')
+    .order('min_qty', { ascending: true });
+  if (error) throw error;
+  const map: Record<string, ResellerTier[]> = {};
+  for (const r of (data ?? []) as { item_id: string; min_qty: number; unit_price: number }[]) {
+    (map[r.item_id] ??= []).push({ min_qty: Number(r.min_qty), unit_price: Number(r.unit_price) });
+  }
+  return map;
+}
+
+/** Substitui todas as faixas de uma peça. */
+export async function saveResellerTiers(itemId: string, tiers: ResellerTier[]) {
+  const del = await supabase.from('catalog_reseller_prices').delete().eq('item_id', itemId);
+  if (del.error) throw del.error;
+  if (tiers.length === 0) return;
+  const { error } = await supabase
+    .from('catalog_reseller_prices')
+    .insert(tiers.map((t) => ({ item_id: itemId, min_qty: t.min_qty, unit_price: t.unit_price })));
+  if (error) throw error;
 }

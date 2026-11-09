@@ -47,8 +47,8 @@ export default function Login() {
           </Link>
           <span className="mt-2 block">
             É revendedor?{' '}
-            <Link to="/lojista" className="font-semibold text-brand-700 hover:underline">
-              Conheça a área do lojista
+            <Link to="/revendedor" className="font-semibold text-brand-700 hover:underline">
+              Conheça a área do revendedor
             </Link>
           </span>
         </>

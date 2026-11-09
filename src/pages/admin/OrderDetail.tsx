@@ -261,9 +261,9 @@ export default function AdminOrderDetail() {
             </div>
             {(order.reseller_order || Number(order.discount_percent ?? 0) > 0) && (
               <p className="mt-2 text-sm font-medium text-green-700">
-                Pedido de lojista: preços de lojista já aplicados nos itens por m²
+                Pedido de revendedor: preços de revendedor já aplicados nos itens por m²
                 {Number(order.discount_percent ?? 0) > 0 && ` (desconto do cadastro: ${Number(order.discount_percent)}%)`}.
-                {order.has_pending_quote && ' Considere a condição de lojista ao definir o valor do orçamento.'}
+                {order.has_pending_quote && ' Considere a condição de revendedor ao definir o valor do orçamento.'}
               </p>
             )}
             {order.has_pending_quote && (
