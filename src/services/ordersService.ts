@@ -11,6 +11,8 @@ export interface CreateOrderInput {
   deliveryAddress: string;
   notes: string;
   items: CartItem[];
+  /** Código do cupom já validado (opcional). */
+  coupon?: string | null;
 }
 
 /** Cria o pedido via RPC: o banco valida os itens e calcula os preços. */
@@ -28,6 +30,8 @@ export async function createOrder(input: CreateOrderInput): Promise<string> {
       file_path: i.file_path,
       file_name: i.file_name,
     })),
+    // Só envia o cupom quando há um (assim funciona mesmo antes do 008 no banco)
+    ...(input.coupon ? { p_coupon: input.coupon } : {}),
   });
   if (error) throw error;
   return data as string;

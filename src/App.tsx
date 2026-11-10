@@ -28,6 +28,7 @@ const AdminOrderDetail = lazy(() => import('./pages/admin/OrderDetail'));
 const AdminProducts = lazy(() => import('./pages/admin/Products'));
 const AdminCustomers = lazy(() => import('./pages/admin/Customers'));
 const AdminCatalog = lazy(() => import('./pages/admin/Catalog'));
+const AdminCoupons = lazy(() => import('./pages/admin/Coupons'));
 
 function MissingConfig() {
   return (
@@ -82,6 +83,7 @@ export default function App() {
                 <Route path="pedidos/:id" element={<AdminOrderDetail />} />
                 <Route path="produtos" element={<AdminProducts />} />
                 <Route path="catalogo" element={<AdminCatalog />} />
+                <Route path="cupons" element={<AdminCoupons />} />
                 <Route path="clientes" element={<AdminCustomers />} />
               </Route>
             </Route>

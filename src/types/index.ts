@@ -104,6 +104,10 @@ export interface Order {
   discount_percent?: number;
   /** Pedido feito por revendedor aprovado. */
   reseller_order?: boolean;
+  // Cupom (supabase/008_cupons.sql)
+  coupon_code?: string | null;
+  coupon_percent?: number;
+  discount_amount?: number;
   created_at: string;
   updated_at: string;
   order_items?: OrderItem[];

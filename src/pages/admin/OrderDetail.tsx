@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, Lock, Mail, MessageCircle, Phone, RotateCcw, Save, XCircle } from 'lucide-react';
+import { OrderTotals } from '../../components/OrderTotals';
 import { OrderItemsList } from '../../components/OrderItemsList';
 import { OrderTimeline } from '../../components/OrderTimeline';
 import { PaymentBadge } from '../../components/PaymentBadge';
@@ -255,10 +256,12 @@ export default function AdminOrderDetail() {
                 )
               }
             />
-            <div className="flex items-baseline justify-between border-t border-line pt-4">
-              <span className="text-sm text-ink-soft">Total</span>
-              <span className="text-xl font-semibold">{formatCurrency(order.total)}</span>
-            </div>
+            <OrderTotals order={order} />
+            {order.coupon_code && order.has_pending_quote && (
+              <p className="mt-2 text-sm text-green-700">
+                O cupom {order.coupon_code} (−{Number(order.coupon_percent ?? 0)}%) é aplicado automaticamente sobre o valor do orçamento que você definir.
+              </p>
+            )}
             {(order.reseller_order || Number(order.discount_percent ?? 0) > 0) && (
               <p className="mt-2 text-sm font-medium text-green-700">
                 Pedido de revendedor: preços de revendedor já aplicados nos itens por m²

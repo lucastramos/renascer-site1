@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, MessageCircle, XCircle } from 'lucide-react';
+import { OrderTotals } from '../components/OrderTotals';
 import { OrderItemsList } from '../components/OrderItemsList';
 import { OrderTimeline } from '../components/OrderTimeline';
 import { PaymentCard } from '../components/PaymentCard';
@@ -8,7 +9,7 @@ import { StatusBadge } from '../components/StatusBadge';
 import { Alert, ErrorState, LoadingState, Spinner } from '../components/ui';
 import { useAsync } from '../hooks/useAsync';
 import { getErrorMessage } from '../lib/errors';
-import { formatCurrency, formatDateTime, formatOrderCode } from '../lib/format';
+import { formatDateTime, formatOrderCode } from '../lib/format';
 import { buildOrderSummary, whatsappLink } from '../lib/whatsapp';
 import { cancelMyOrder, getOrder, getOrderHistory } from '../services/ordersService';
 import NotFound from './NotFound';
@@ -106,10 +107,7 @@ export default function OrderDetail() {
           <section className="card">
             <h2 className="font-semibold">Itens</h2>
             <OrderItemsList items={order.order_items ?? []} />
-            <div className="flex items-baseline justify-between border-t border-line pt-4">
-              <span className="text-sm text-ink-soft">Total</span>
-              <span className="text-xl font-semibold">{formatCurrency(order.total)}</span>
-            </div>
+            <OrderTotals order={order} />
             {order.has_pending_quote && (
               <p className="mt-2 text-sm text-brand-700">Há itens aguardando orçamento — o total será atualizado.</p>
             )}
