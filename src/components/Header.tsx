@@ -35,7 +35,7 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-canvas/85 backdrop-blur">
-      <div className="container-page flex h-16 items-center justify-between gap-4">
+      <div className="container-page flex h-16 items-center justify-between gap-2 sm:gap-4">
         <Logo />
 
         <nav className="hidden items-center gap-1 lg:flex" aria-label="Principal">
@@ -46,7 +46,7 @@ export function Header() {
           ))}
         </nav>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1">
           {isAdmin && (
             <Link to="/admin" className="btn-ghost hidden sm:inline-flex" title="Painel do proprietário">
               <LayoutDashboard className="h-4 w-4" /> Painel
@@ -83,15 +83,15 @@ export function Header() {
       </div>
 
       {open && (
-        <nav className="border-t border-line bg-panel lg:hidden" aria-label="Menu móvel">
+        <nav className="max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-t border-line bg-panel lg:hidden" aria-label="Menu móvel">
           <div className="container-page flex flex-col gap-1 py-3">
             {LINKS.map((l) => (
-              <NavLink key={l.to} to={l.to} end={l.end} className={linkClass}>
+              <NavLink key={l.to} to={l.to} end={l.end} className={(a) => `${linkClass(a)} py-3 text-base`}>
                 {l.label}
               </NavLink>
             ))}
             {isAdmin && (
-              <NavLink to="/admin" className={linkClass}>
+              <NavLink to="/admin" className={(a) => `${linkClass(a)} py-3 text-base`}>
                 Painel do proprietário
               </NavLink>
             )}

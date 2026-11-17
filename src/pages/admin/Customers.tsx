@@ -57,7 +57,7 @@ function ResellerCell({ customer, onChanged }: { customer: CustomerRow; onChange
           <span className="text-ink-faint">—</span>
         )}
         {info}
-        <button type="button" className="block text-xs font-medium text-brand-700 hover:underline" onClick={() => setEditing(true)}>
+        <button type="button" className="block py-1.5 text-sm font-medium text-brand-700 hover:underline" onClick={() => setEditing(true)}>
           {status === 'aprovado' ? 'Alterar desconto extra' : 'Tornar revendedor'}
         </button>
       </div>
@@ -151,7 +151,7 @@ export default function AdminCustomers() {
               key={t.id}
               type="button"
               onClick={() => setParams(t.id === 'todos' ? {} : { aba: t.id }, { replace: true })}
-              className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
+              className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition ${
                 tab === t.id ? 'bg-white text-ink shadow-card' : 'text-ink-soft hover:text-ink'
               } ${t.id === 'pendentes' && pending > 0 && tab !== t.id ? 'text-orange-700' : ''}`}
             >
@@ -175,7 +175,46 @@ export default function AdminCustomers() {
           title={tab === 'pendentes' ? 'Nenhum revendedor aguardando aprovação' : 'Nenhum cliente encontrado'}
         />
       ) : (
-        <div className="card overflow-x-auto p-0">
+        <>
+        {/* Celular: um cartão por cliente */}
+        <div className="space-y-3 md:hidden">
+          {filtered.map((c) => (
+            <article key={c.id} className={`card space-y-3 ${c.reseller_status === 'pendente' ? 'border-orange-200 bg-orange-50/50' : ''}`}>
+              <div>
+                <p className="font-semibold">{c.full_name ?? '—'}</p>
+                <p className="break-all text-sm text-ink-soft">{c.email}</p>
+                {c.phone && (
+                  <a href={`tel:${c.phone.replace(/\D/g, '')}`} className="mt-0.5 inline-block py-1 text-sm font-medium text-brand-700">
+                    {c.phone}
+                  </a>
+                )}
+              </div>
+              <dl className="grid grid-cols-3 gap-2 rounded-xl bg-muted px-3 py-2.5 text-center">
+                <div>
+                  <dt className="text-[11px] uppercase tracking-wide text-ink-soft">Pedidos</dt>
+                  <dd className="font-semibold">{c.ordersCount}</dd>
+                </div>
+                <div>
+                  <dt className="text-[11px] uppercase tracking-wide text-ink-soft">Total</dt>
+                  <dd className="font-semibold">{formatCurrency(c.totalSpent)}</dd>
+                </div>
+                <div>
+                  <dt className="text-[11px] uppercase tracking-wide text-ink-soft">Último</dt>
+                  <dd className="font-semibold">{c.lastOrderAt ? formatDate(c.lastOrderAt) : '—'}</dd>
+                </div>
+              </dl>
+              {hasResellerColumns && (
+                <div className="border-t border-line pt-3">
+                  <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink-soft">Revendedor</p>
+                  <ResellerCell key={`m-${c.id}-${c.reseller_status}-${c.reseller_discount}`} customer={c} onChanged={reload} />
+                </div>
+              )}
+            </article>
+          ))}
+        </div>
+
+        {/* Computador: tabela */}
+        <div className="card hidden overflow-x-auto p-0 md:block">
           <table className="w-full min-w-[860px]">
             <thead className="border-b border-line bg-muted">
               <tr>
@@ -211,6 +250,7 @@ export default function AdminCustomers() {
             </tbody>
           </table>
         </div>
+        </>
       )}
     </div>
   );

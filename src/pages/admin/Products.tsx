@@ -163,7 +163,7 @@ function PriceEditor({ product, supportsReseller, onSaved }: { product: Product;
   const field = (id: string, value: string, set: (v: string) => void, icon: typeof User, label: string, placeholder: string, disabled = false) => {
     const Icon = icon;
     return (
-      <label className="block" htmlFor={id}>
+      <label className="block min-w-0" htmlFor={id}>
         <span className="mb-1 flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-ink-soft">
           <Icon className="h-3 w-3" /> {label}
         </span>
@@ -171,7 +171,7 @@ function PriceEditor({ product, supportsReseller, onSaved }: { product: Product;
           <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ink-soft">R$</span>
           <input
             id={id}
-            className="input w-32 py-2 pl-8 pr-2"
+            className="input w-full py-2 pl-8 pr-2 sm:w-32"
             inputMode="decimal"
             placeholder={placeholder}
             value={value}
@@ -186,12 +186,12 @@ function PriceEditor({ product, supportsReseller, onSaved }: { product: Product;
 
   return (
     <div>
-      <div className="flex flex-wrap items-end gap-2">
+      <div className="grid grid-cols-[1fr_1fr_auto] items-end gap-2 sm:flex sm:flex-wrap">
         {field(`c-${product.id}`, common, setCommon, User, 'Comum /m²', '60,00')}
         {field(`r-${product.id}`, reseller, setReseller, Store, 'Revendedor /m²', supportsReseller ? 'opcional' : '—', !supportsReseller)}
         <button
           type="button"
-          className={`btn px-3 py-2 ${changed ? 'bg-green-600 text-white hover:bg-green-700' : 'border border-line text-ink-faint'}`}
+          className={`btn h-[42px] px-3 py-2 ${changed ? 'bg-green-600 text-white hover:bg-green-700' : 'border border-line text-ink-faint'}`}
           disabled={!changed || saving}
           onClick={save}
           title="Salvar preços"
@@ -272,7 +272,44 @@ export default function AdminProducts() {
       ) : !data || data.length === 0 ? (
         <EmptyState title="Nenhum produto cadastrado" description="Cadastre o primeiro produto para começar a receber pedidos." />
       ) : (
-        <div className="card overflow-x-auto p-0">
+        <>
+        {/* Celular: um cartão por produto */}
+        <div className="space-y-3 md:hidden">
+          {data.map((p) => (
+            <article key={p.id} className="card space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-semibold">{p.name}</p>
+                  <p className="text-xs text-ink-soft">{CATEGORY_LABEL[p.category]}</p>
+                </div>
+                <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${p.active ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-ink-soft'}`}>
+                  {p.active ? 'Ativo' : 'Inativo'}
+                </span>
+              </div>
+              {p.pricing_type === 'm2' ? (
+                <PriceEditor
+                  key={`m-${p.id}-${p.price_per_m2}-${p.reseller_price_per_m2}`}
+                  product={p}
+                  supportsReseller={supportsReseller}
+                  onSaved={reload}
+                />
+              ) : (
+                <p className="text-sm text-ink-soft">Sob orçamento</p>
+              )}
+              <div className="grid grid-cols-2 gap-2 border-t border-line pt-3">
+                <button type="button" className="btn-secondary" onClick={() => { setEditing(p); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
+                  <Pencil className="h-4 w-4" /> Editar
+                </button>
+                <button type="button" className="btn-secondary" onClick={() => toggleActive(p)}>
+                  <Power className="h-4 w-4" /> {p.active ? 'Desativar' : 'Ativar'}
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+
+        {/* Computador: tabela */}
+        <div className="card hidden overflow-x-auto p-0 md:block">
           <table className="w-full min-w-[760px]">
             <thead className="border-b border-line bg-muted">
               <tr>
@@ -322,6 +359,7 @@ export default function AdminProducts() {
             </tbody>
           </table>
         </div>
+        </>
       )}
 
     </div>

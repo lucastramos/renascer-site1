@@ -140,7 +140,17 @@ function NewCouponForm({ onCreated }: { onCreated: () => void }) {
   );
 }
 
-function CouponRow({ coupon, stats, onChanged }: { coupon: Coupon; stats?: CouponStats; onChanged: () => void }) {
+function CouponRow({
+  coupon,
+  stats,
+  onChanged,
+  variant = 'row',
+}: {
+  coupon: Coupon;
+  stats?: CouponStats;
+  onChanged: () => void;
+  variant?: 'row' | 'card';
+}) {
   const [percent, setPercent] = useState(coupon.percent);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -178,6 +188,83 @@ function CouponRow({ coupon, stats, onChanged }: { coupon: Coupon; stats?: Coupo
     <span className="rounded-full bg-green-50 px-2.5 py-1 text-xs font-medium text-green-700 ring-1 ring-inset ring-green-200">Ativo</span>
   );
 
+  const askDelete = () => {
+    const msg = stats?.orders
+      ? `Excluir o cupom ${coupon.code}? Os ${stats.orders} pedido(s) feitos com ele continuam registrados. Se quiser só parar de aceitar, desligue o cupom.`
+      : `Excluir o cupom ${coupon.code}?`;
+    if (confirm(msg)) void run('del', () => deleteCoupon(coupon.id));
+  };
+
+  const toggle = (
+    <label className="relative inline-flex cursor-pointer items-center gap-2 py-1">
+      <input
+        type="checkbox"
+        className="peer sr-only"
+        checked={coupon.active}
+        disabled={busy !== null}
+        onChange={() => run('active', () => updateCoupon(coupon.id, { active: !coupon.active }))}
+        aria-label={coupon.active ? `Pausar o cupom ${coupon.code}` : `Ativar o cupom ${coupon.code}`}
+      />
+      <span className="relative h-7 w-12 shrink-0 rounded-full bg-line-strong transition after:absolute after:left-0.5 after:top-0.5 after:h-6 after:w-6 after:rounded-full after:bg-white after:shadow after:transition peer-checked:bg-green-600 peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-400" />
+      {busy === 'active' ? <Spinner /> : status}
+    </label>
+  );
+
+  const savePct = percent !== coupon.percent && (
+    <button
+      type="button"
+      className="btn h-9 shrink-0 bg-green-600 px-2.5 text-white hover:bg-green-700"
+      title="Salvar porcentagem"
+      disabled={busy !== null}
+      onClick={() => run('pct', () => updateCoupon(coupon.id, { percent }))}
+    >
+      {busy === 'pct' ? <Spinner /> : <Check className="h-4 w-4" />}
+      {variant === 'card' && 'Salvar'}
+    </button>
+  );
+
+  if (variant === 'card') {
+    return (
+      <article className={`card space-y-4 ${!coupon.active || expired ? 'bg-muted/40' : ''}`}>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="break-all font-mono text-lg font-bold tracking-wide">{coupon.code}</p>
+            {coupon.partner && <p className="text-sm text-ink-soft">{coupon.partner}</p>}
+            <p className="text-xs text-ink-faint">
+              {coupon.expires_on ? `Válido até ${formatDate(coupon.expires_on + 'T12:00:00')}` : 'Sem validade'}
+            </p>
+          </div>
+          {toggle}
+        </div>
+        <div>
+          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink-soft">Desconto</p>
+          <PercentControl value={percent} onChange={setPercent} disabled={busy !== null} />
+          {savePct && <div className="mt-2 flex items-center justify-between gap-2"><p className="text-xs text-brand-700">Vale para os próximos pedidos.</p>{savePct}</div>}
+          {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
+        </div>
+        <dl className="grid grid-cols-2 gap-2 rounded-xl bg-muted px-3 py-2.5 text-center">
+          <div>
+            <dt className="text-[11px] uppercase tracking-wide text-ink-soft">Pedidos</dt>
+            <dd className="font-semibold">{stats?.orders ?? 0}</dd>
+          </div>
+          <div>
+            <dt className="text-[11px] uppercase tracking-wide text-ink-soft">Vendas</dt>
+            <dd className="font-semibold">{formatCurrency(stats?.revenue ?? 0)}</dd>
+          </div>
+        </dl>
+        <div className="grid grid-cols-[1fr_auto] gap-2 border-t border-line pt-3">
+          <button type="button" className="btn-secondary" onClick={copyLink}>
+            {copied ? <Check className="h-4 w-4 text-green-600" /> : <Link2 className="h-4 w-4" />}
+            {copied ? 'Link copiado!' : 'Copiar link do influenciador'}
+          </button>
+          <button type="button" className="btn-secondary px-3 text-red-600" title="Excluir cupom" aria-label={`Excluir o cupom ${coupon.code}`} disabled={busy !== null} onClick={askDelete}>
+            {busy === 'del' ? <Spinner /> : <Trash2 className="h-4 w-4" />}
+          </button>
+        </div>
+      </article>
+    );
+  }
+
   return (
     <tr className={`border-b border-line/60 align-top last:border-0 ${!coupon.active || expired ? 'bg-muted/40' : ''}`}>
       <td className="td">
@@ -205,19 +292,7 @@ function CouponRow({ coupon, stats, onChanged }: { coupon: Coupon; stats?: Coupo
         {percent !== coupon.percent && <p className="mt-1 text-[11px] text-brand-700">Clique no ✓ para salvar. Vale para os próximos pedidos.</p>}
         {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
       </td>
-      <td className="td">
-        <label className="relative inline-flex cursor-pointer items-center gap-2">
-          <input
-            type="checkbox"
-            className="peer sr-only"
-            checked={coupon.active}
-            disabled={busy !== null}
-            onChange={() => run('active', () => updateCoupon(coupon.id, { active: !coupon.active }))}
-          />
-          <span className="relative h-6 w-11 rounded-full bg-line-strong transition after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:bg-green-600 peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-400" />
-          {busy === 'active' ? <Spinner /> : status}
-        </label>
-      </td>
+      <td className="td">{toggle}</td>
       <td className="td text-right">{stats?.orders ?? 0}</td>
       <td className="td text-right">
         <p className="font-medium">{formatCurrency(stats?.revenue ?? 0)}</p>
@@ -234,12 +309,7 @@ function CouponRow({ coupon, stats, onChanged }: { coupon: Coupon; stats?: Coupo
             className="btn-ghost px-2 py-1.5 text-red-600 hover:bg-red-50"
             title="Excluir cupom"
             disabled={busy !== null}
-            onClick={() => {
-              const msg = stats?.orders
-                ? `Excluir o cupom ${coupon.code}? Os ${stats.orders} pedido(s) feitos com ele continuam registrados. Se quiser só parar de aceitar, use o botão Ativo.`
-                : `Excluir o cupom ${coupon.code}?`;
-              if (confirm(msg)) void run('del', () => deleteCoupon(coupon.id));
-            }}
+            onClick={askDelete}
           >
             {busy === 'del' ? <Spinner /> : <Trash2 className="h-4 w-4" />}
           </button>
@@ -298,18 +368,18 @@ export default function AdminCoupons() {
           <NewCouponForm onCreated={reload} />
 
           {coupons && coupons.length > 0 && (
-            <div className="mb-4 grid gap-3 sm:grid-cols-3">
-              <div className="card py-4">
-                <p className="text-xs uppercase tracking-wide text-ink-soft">Cupons ativos</p>
-                <p className="mt-1 text-2xl font-semibold">{activeList.length}</p>
+            <div className="mb-4 grid grid-cols-3 gap-2 sm:gap-3">
+              <div className="card px-3 py-3 sm:px-5 sm:py-4">
+                <p className="text-[10px] uppercase leading-tight tracking-wide text-ink-soft sm:text-xs">Cupons ativos</p>
+                <p className="mt-1 text-base font-semibold sm:text-2xl">{activeList.length}</p>
               </div>
-              <div className="card py-4">
-                <p className="text-xs uppercase tracking-wide text-ink-soft">Pedidos com cupom</p>
-                <p className="mt-1 text-2xl font-semibold">{totals.orders}</p>
+              <div className="card px-3 py-3 sm:px-5 sm:py-4">
+                <p className="text-[10px] uppercase leading-tight tracking-wide text-ink-soft sm:text-xs">Pedidos com cupom</p>
+                <p className="mt-1 text-base font-semibold sm:text-2xl">{totals.orders}</p>
               </div>
-              <div className="card py-4">
-                <p className="text-xs uppercase tracking-wide text-ink-soft">Vendas com cupom</p>
-                <p className="mt-1 text-2xl font-semibold">{formatCurrency(totals.revenue)}</p>
+              <div className="card px-3 py-3 sm:px-5 sm:py-4">
+                <p className="text-[10px] uppercase leading-tight tracking-wide text-ink-soft sm:text-xs">Vendas com cupom</p>
+                <p className="mt-1 text-base font-semibold sm:text-2xl">{formatCurrency(totals.revenue)}</p>
               </div>
             </div>
           )}
@@ -332,8 +402,9 @@ export default function AdminCoupons() {
                 </button>
               ))}
             </div>
-            <p className="flex items-center gap-1.5 text-xs text-ink-soft">
-              <Copy className="h-3.5 w-3.5" /> O botão <strong>Link</strong> copia um endereço que já aplica o cupom — mande para o influenciador.
+            <p className="flex items-start gap-1.5 text-xs text-ink-soft sm:items-center">
+              <Copy className="mt-0.5 h-3.5 w-3.5 shrink-0 sm:mt-0" />
+              <span>O link do cupom já aplica o desconto sozinho. Mande para o influenciador.</span>
             </p>
           </div>
 
@@ -348,7 +419,16 @@ export default function AdminCoupons() {
               description={filter === 'ativos' && coupons?.length ? 'Veja a aba "Todos" para reativar um cupom.' : 'Crie o primeiro cupom no formulário acima.'}
             />
           ) : (
-            <div className="card overflow-x-auto p-0">
+            <>
+            {/* Celular: um cartão por cupom */}
+            <div className="space-y-3 md:hidden">
+              {shown.map((c) => (
+                <CouponRow key={`m-${c.id}-${c.percent}-${c.active}`} coupon={c} stats={stats[c.code]} onChanged={reload} variant="card" />
+              ))}
+            </div>
+
+            {/* Computador: tabela */}
+            <div className="card hidden overflow-x-auto p-0 md:block">
               <table className="w-full min-w-[920px]">
                 <thead className="border-b border-line bg-muted">
                   <tr>
@@ -367,6 +447,7 @@ export default function AdminCoupons() {
                 </tbody>
               </table>
             </div>
+            </>
           )}
           <p className="mt-3 text-xs text-ink-faint">
             Pedidos e vendas não contam pedidos cancelados. Cupons não valem para revendedores (já têm preço especial).

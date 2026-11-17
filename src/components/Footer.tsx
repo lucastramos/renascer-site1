@@ -24,11 +24,11 @@ export function Footer() {
           <ul className="mt-4 space-y-2 text-sm text-ink-soft">
             {CATEGORIES.map((c) => (
               <li key={c.slug}>
-                <Link to={`/produtos/${c.slug}`} className="hover:text-brand-700">{c.label}</Link>
+                <Link to={`/produtos/${c.slug}`} className="inline-block py-1.5 hover:text-brand-700">{c.label}</Link>
               </li>
             ))}
             <li>
-              <Link to="/meus-pedidos" className="hover:text-brand-700">Meus pedidos</Link>
+              <Link to="/meus-pedidos" className="inline-block py-1.5 hover:text-brand-700">Meus pedidos</Link>
             </li>
           </ul>
         </nav>
@@ -38,14 +38,14 @@ export function Footer() {
           <ul className="mt-4 space-y-2.5 text-sm text-ink-soft">
             {wa && (
               <li>
-                <a href={wa} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-brand-700">
+                <a href={wa} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 py-1.5 hover:text-brand-700">
                   <MessageCircle className="h-4 w-4 text-brand-600" /> {phone}
                 </a>
               </li>
             )}
             {config.contactEmail && (
               <li>
-                <a href={`mailto:${config.contactEmail}`} className="flex items-center gap-2 break-all hover:text-brand-700">
+                <a href={`mailto:${config.contactEmail}`} className="flex items-center gap-2 break-all py-1.5 hover:text-brand-700">
                   <Mail className="h-4 w-4 shrink-0 text-brand-600" /> {config.contactEmail}
                 </a>
               </li>
@@ -61,7 +61,7 @@ export function Footer() {
               </li>
             )}
             <li>
-              <Link to="/contato" className="font-medium text-brand-700 hover:underline">Todos os contatos →</Link>
+              <Link to="/contato" className="inline-block py-1.5 font-medium text-brand-700 hover:underline">Todos os contatos →</Link>
             </li>
           </ul>
         </div>

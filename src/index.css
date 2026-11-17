@@ -17,6 +17,18 @@
   ::selection {
     @apply bg-brand-200 text-ink;
   }
+  /* Itens de grade nunca ficam mais largos que a tela (ex.: nomes de arquivo longos) */
+  .grid > * {
+    min-width: 0;
+  }
+  /* Evita o "zoom preso" do iPhone ao tocar em campos: no celular a fonte dos campos é 16px */
+  @media (max-width: 639px) {
+    input:not([type='checkbox']):not([type='radio']):not([type='range']),
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
+  }
 }
 
 @layer components {

@@ -309,18 +309,18 @@ function CatalogForm({
                 <span className="absolute right-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-medium text-ink-soft">Nova</span>
               )}
               <div className="absolute inset-x-0 bottom-0 flex justify-center gap-1 bg-gradient-to-t from-black/60 to-transparent p-2">
-                <button type="button" className="rounded-lg bg-white/90 p-1.5 text-ink hover:bg-white disabled:opacity-40" onClick={() => move(i, -1)} disabled={busy || i === 0} title="Mover para a esquerda">
+                <button type="button" className="rounded-lg bg-white/90 p-2 text-ink hover:bg-white disabled:opacity-40" onClick={() => move(i, -1)} disabled={busy || i === 0} title="Mover para a esquerda">
                   <ArrowLeft className="h-3.5 w-3.5" />
                 </button>
                 {i !== 0 && (
-                  <button type="button" className="rounded-lg bg-white/90 p-1.5 text-brand-700 hover:bg-white" onClick={() => makeCover(i)} disabled={busy} title="Usar como capa">
+                  <button type="button" className="rounded-lg bg-white/90 p-2 text-brand-700 hover:bg-white" onClick={() => makeCover(i)} disabled={busy} title="Usar como capa">
                     <Star className="h-3.5 w-3.5" />
                   </button>
                 )}
-                <button type="button" className="rounded-lg bg-white/90 p-1.5 text-ink hover:bg-white disabled:opacity-40" onClick={() => move(i, 1)} disabled={busy || i === photos.length - 1} title="Mover para a direita">
+                <button type="button" className="rounded-lg bg-white/90 p-2 text-ink hover:bg-white disabled:opacity-40" onClick={() => move(i, 1)} disabled={busy || i === photos.length - 1} title="Mover para a direita">
                   <ArrowRight className="h-3.5 w-3.5" />
                 </button>
-                <button type="button" className="rounded-lg bg-white/90 p-1.5 text-red-600 hover:bg-white" onClick={() => remove(i)} disabled={busy} title="Remover foto">
+                <button type="button" className="rounded-lg bg-white/90 p-2 text-red-600 hover:bg-white" onClick={() => remove(i)} disabled={busy} title="Remover foto">
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
               </div>
@@ -535,22 +535,22 @@ export default function AdminCatalog() {
                       </button>
                       <button
                         type="button"
-                        className="btn-ghost px-2 py-1.5"
+                        className="btn-ghost px-2.5 py-2.5"
                         title={it.active ? 'Ocultar do site' : 'Mostrar no site'}
                         disabled={busyId !== null}
                         onClick={() => run(it.id, () => updateCatalogItem(it.id, { active: !it.active }))}
                       >
                         {busyId === it.id ? <Spinner /> : it.active ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                       </button>
-                      <button type="button" className="btn-ghost px-2 py-1.5" title="Mover para trás" disabled={busyId !== null || i === 0} onClick={() => swap(i, -1)}>
+                      <button type="button" className="btn-ghost px-2.5 py-2.5" title="Mover para trás" disabled={busyId !== null || i === 0} onClick={() => swap(i, -1)}>
                         <ArrowLeft className="h-4 w-4" />
                       </button>
-                      <button type="button" className="btn-ghost px-2 py-1.5" title="Mover para frente" disabled={busyId !== null || i === items.length - 1} onClick={() => swap(i, 1)}>
+                      <button type="button" className="btn-ghost px-2.5 py-2.5" title="Mover para frente" disabled={busyId !== null || i === items.length - 1} onClick={() => swap(i, 1)}>
                         <ArrowRight className="h-4 w-4" />
                       </button>
                       <button
                         type="button"
-                        className="btn-ghost ml-auto px-2 py-1.5 text-red-600 hover:bg-red-50"
+                        className="btn-ghost ml-auto px-2.5 py-2.5 text-red-600 hover:bg-red-50"
                         title="Excluir peça"
                         disabled={busyId !== null}
                         onClick={() => {
