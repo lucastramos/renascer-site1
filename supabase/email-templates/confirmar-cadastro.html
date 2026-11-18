@@ -1,0 +1,21 @@
+<!-- Supabase → Authentication → Emails → Templates → "Confirm sign up"
+     Assunto (Subject): Confirme seu cadastro na Gráfica Renascer
+     Cole este HTML no corpo (Body). Texto simples, sem imagens externas: ajuda a não cair no spam. -->
+<div style="font-family:Arial,Helvetica,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#1a1a1a;line-height:1.5">
+  <p style="margin:0 0 4px;font-size:12px;letter-spacing:3px;color:#8a6416">GRÁFICA</p>
+  <p style="margin:0 0 24px;font-size:22px;font-weight:bold;color:#a87b1c">RENASCER</p>
+
+  <p style="margin:0 0 12px">Olá!</p>
+  <p style="margin:0 0 20px">Recebemos o seu cadastro no site da Gráfica Renascer. Para ativar a sua conta e acompanhar seus pedidos, confirme o seu e-mail:</p>
+
+  <p style="margin:0 0 24px">
+    <a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#c29227;color:#000000;text-decoration:none;font-weight:bold;padding:12px 24px;border-radius:8px">Confirmar meu e-mail</a>
+  </p>
+
+  <p style="margin:0 0 8px;font-size:13px;color:#5f5a52">Se o botão não funcionar, copie e cole este endereço no navegador:</p>
+  <p style="margin:0 0 24px;font-size:12px;word-break:break-all;color:#5f5a52">{{ .ConfirmationURL }}</p>
+
+  <p style="margin:0 0 4px;font-size:13px;color:#5f5a52">Se você não criou uma conta, é só ignorar este e-mail.</p>
+  <hr style="border:none;border-top:1px solid #e7e4de;margin:24px 0">
+  <p style="margin:0;font-size:12px;color:#9a948a">Gráfica Renascer · Comunicação visual, impressos e impressão 3D</p>
+</div>

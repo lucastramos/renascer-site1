@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Alert, Spinner } from '../../components/ui';
 import { useAuth } from '../../contexts/AuthContext';
 import { getErrorMessage } from '../../lib/errors';
+import { ConfirmEmailHelp } from '../../components/ConfirmEmailHelp';
 import { AuthCard } from './AuthCard';
 
 export default function Register() {
@@ -49,8 +50,10 @@ export default function Register() {
     return (
       <AuthCard title="Confirme seu e-mail">
         <Alert variant="success">
-          Enviamos um link de confirmação para <strong>{form.email}</strong>. Após confirmar, é só entrar.
+          Enviamos um link de confirmação para <strong>{form.email}</strong>. Abra o e-mail e clique no link. Depois é só
+          entrar.
         </Alert>
+        <ConfirmEmailHelp email={form.email.trim()} />
         <Link to="/entrar" className="btn-primary mt-6 w-full">Ir para o login</Link>
       </AuthCard>
     );

@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Alert, Spinner } from '../../components/ui';
 import { useAuth } from '../../contexts/AuthContext';
 import { getErrorMessage } from '../../lib/errors';
+import { ConfirmEmailHelp } from '../../components/ConfirmEmailHelp';
 import { AuthCard } from './AuthCard';
 
 export default function Login() {
@@ -14,6 +15,7 @@ export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [notConfirmed, setNotConfirmed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   // Após entrar: admin vai para o painel; cliente volta para onde estava
@@ -30,6 +32,7 @@ export default function Login() {
     try {
       await signIn(email.trim(), password);
     } catch (err) {
+      setNotConfirmed(/not confirmed/i.test((err as { message?: string })?.message ?? ''));
       setError(getErrorMessage(err));
       setSubmitting(false);
     }
@@ -69,6 +72,7 @@ export default function Login() {
           <input id="password" type="password" autoComplete="current-password" className="input" required value={password} onChange={(e) => setPassword(e.target.value)} />
         </div>
         {error && <Alert variant="error">{error}</Alert>}
+        {notConfirmed && <ConfirmEmailHelp email={email.trim()} compact />}
         <button type="submit" className="btn-primary w-full py-3" disabled={submitting}>
           {submitting && <Spinner />} Entrar
         </button>
