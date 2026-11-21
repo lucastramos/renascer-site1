@@ -20,7 +20,7 @@ import {
   updateOrderStatus,
   type PaymentReviewAction,
 } from '../../services/ordersService';
-import { ORDER_STATUSES, PRODUCTION_STATUSES, type Order, type OrderItem, type OrderStatus } from '../../types';
+import { ORDER_STATUSES, PAYMENT_METHOD_LABEL, PRODUCTION_STATUSES, isInPersonPayment, type Order, type OrderItem, type OrderStatus } from '../../types';
 import NotFound from '../NotFound';
 
 function ItemPriceEditor({ item, onSaved }: { item: OrderItem; onSaved: () => void }) {
@@ -90,19 +90,33 @@ function PaymentReview({ order, onChanged }: { order: Order; onChanged: () => vo
   };
 
   const status = order.payment_status;
+  const inPerson = isInPersonPayment(order.payment_method);
   const canApprove = status !== 'pago' && status !== 'reembolsado' && !order.has_pending_quote && order.status !== 'Cancelado';
 
   return (
     <section className={`card space-y-4 ${status === 'em_analise' ? 'border-blue-300 ring-1 ring-blue-200' : ''}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold">Pagamento</h2>
-        <PaymentBadge status={status} />
+        <PaymentBadge status={status} method={order.payment_method} />
       </div>
 
       <div className="flex items-baseline justify-between text-sm">
         <span className="text-ink-soft">Valor</span>
         <span className="text-lg font-semibold">{formatCurrency(order.total)}</span>
       </div>
+
+      <div className="flex items-baseline justify-between gap-3 text-sm">
+        <span className="text-ink-soft">Forma</span>
+        <span className="text-right font-medium">
+          {PAYMENT_METHOD_LABEL[order.payment_method ?? 'pix']}
+          {inPerson && <span className="font-normal text-ink-soft"> · {order.delivery_method === 'entrega' ? 'na entrega' : 'na retirada'}</span>}
+        </span>
+      </div>
+      {order.payment_method === 'dinheiro' && order.change_for ? (
+        <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
+          Levar troco para {formatCurrency(order.change_for)} (troco de {formatCurrency(Number(order.change_for) - Number(order.total))}).
+        </p>
+      ) : null}
 
       {order.has_pending_quote && (
         <Alert variant="warning">Defina o valor dos itens sob orçamento para liberar o pagamento do cliente.</Alert>
@@ -116,7 +130,13 @@ function PaymentReview({ order, onChanged }: { order: Order; onChanged: () => vo
           )}
         </div>
       ) : (
-        status !== 'pago' && <p className="text-sm text-ink-soft">O cliente ainda não enviou o comprovante.</p>
+        status !== 'pago' && (
+          <p className="text-sm text-ink-soft">
+            {inPerson
+              ? 'O cliente paga na retirada/entrega. Pode colocar em produção; marque como pago quando receber.'
+              : 'O cliente ainda não enviou o comprovante.'}
+          </p>
+        )
       )}
 
       {status === 'pago' && order.payment_reviewed_at && (
@@ -160,12 +180,14 @@ function PaymentReview({ order, onChanged }: { order: Order; onChanged: () => vo
                   'aprovar',
                   order.payment_proof_path
                     ? undefined
-                    : 'O cliente não enviou comprovante. Confirmar que o pagamento foi recebido por outro meio?',
+                    : inPerson
+                      ? `Confirmar que recebeu ${formatCurrency(order.total)} (${PAYMENT_METHOD_LABEL[order.payment_method!].toLowerCase()})?`
+                      : 'O cliente não enviou comprovante. Confirmar que o pagamento foi recebido por outro meio?',
                 )
               }
             >
               {busy === 'aprovar' ? <Spinner /> : <CheckCircle2 className="h-4 w-4" />}
-              {order.payment_proof_path ? 'Confirmar pagamento' : 'Marcar como pago'}
+              {order.payment_proof_path ? 'Confirmar pagamento' : inPerson ? 'Recebi o pagamento' : 'Marcar como pago'}
             </button>
           )}
           {status === 'em_analise' && (
@@ -210,6 +232,8 @@ export default function AdminOrderDetail() {
 
   const { order, history } = data;
   const paid = order.payment_status === 'pago';
+  // Cartão/dinheiro são pagos na retirada/entrega: não travam a produção
+  const productionFree = paid || isInPersonPayment(order.payment_method);
   const customerWa = whatsappLink(
     `Olá${order.profiles?.full_name ? `, ${order.profiles.full_name.split(' ')[0]}` : ''}! Sobre o seu pedido ${formatOrderCode(order.code)}: `,
     customerWhatsappNumber(order.profiles?.phone),
@@ -238,7 +262,7 @@ export default function AdminOrderDetail() {
       <div className="mb-6 flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-semibold tracking-tight">Pedido {formatOrderCode(order.code)}</h1>
         <StatusBadge status={order.status} />
-        <PaymentBadge status={order.payment_status} short />
+        <PaymentBadge status={order.payment_status} method={order.payment_method} short />
         <span className="text-sm text-ink-soft">{formatDateTime(order.created_at)}</span>
       </div>
 
@@ -298,7 +322,7 @@ export default function AdminOrderDetail() {
               <label className="label" htmlFor="status">Status</label>
               <select id="status" className="input" value={status} onChange={(e) => setStatus(e.target.value as OrderStatus)}>
                 {ORDER_STATUSES.map((s) => {
-                  const locked = !paid && PRODUCTION_STATUSES.includes(s) && s !== order.status;
+                  const locked = !productionFree && PRODUCTION_STATUSES.includes(s) && s !== order.status;
                   return (
                     <option key={s} value={s} disabled={locked}>
                       {s}{locked ? ' — confirme o pagamento' : ''}
@@ -306,7 +330,7 @@ export default function AdminOrderDetail() {
                   );
                 })}
               </select>
-              {!paid && (
+              {!productionFree && (
                 <p className="mt-2 flex items-start gap-1.5 text-xs text-ink-soft">
                   <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                   "Em produção" e as etapas seguintes ficam liberadas depois que o pagamento for confirmado.

@@ -29,6 +29,19 @@ export const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = {
   reembolsado: 'Reembolsado',
 };
 
+/** Forma de pagamento escolhida no checkout (supabase/009_forma_pagamento.sql). */
+export type PaymentMethod = 'pix' | 'cartao_credito' | 'cartao_debito' | 'dinheiro';
+
+export const PAYMENT_METHOD_LABEL: Record<PaymentMethod, string> = {
+  pix: 'Pix',
+  cartao_credito: 'Cartão de crédito',
+  cartao_debito: 'Cartão de débito',
+  dinheiro: 'Dinheiro',
+};
+
+/** Pago na retirada ou na entrega (não pelo site). */
+export const isInPersonPayment = (m?: string | null) => !!m && m !== 'pix';
+
 export type ResellerStatus = 'nenhum' | 'pendente' | 'aprovado' | 'recusado';
 
 export const RESELLER_STATUS_LABEL: Record<ResellerStatus, string> = {
@@ -94,7 +107,9 @@ export interface Order {
   total: number;
   has_pending_quote: boolean;
   payment_status: PaymentStatus;
-  payment_method: string | null;
+  payment_method: PaymentMethod | null;
+  /** Troco para (só dinheiro). */
+  change_for?: number | null;
   payment_proof_path: string | null;
   payment_proof_name: string | null;
   payment_proof_uploaded_at: string | null;

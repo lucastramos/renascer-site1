@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Check, Clock, Copy, CreditCard, FileUp, ShieldCheck } from 'lucide-react';
+import { Banknote, Check, Clock, Copy, CreditCard, FileUp, QrCode, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { config } from '../lib/config';
 import { getErrorMessage } from '../lib/errors';
@@ -7,7 +7,7 @@ import { formatCurrency, formatDateTime, formatOrderCode } from '../lib/format';
 import { whatsappLink } from '../lib/whatsapp';
 import { submitPaymentProof } from '../services/ordersService';
 import { PROOF_ACCEPT, PROOF_MAX_MB, uploadProof, validateProofFile } from '../services/storageService';
-import type { Order } from '../types';
+import { PAYMENT_METHOD_LABEL, isInPersonPayment, type Order } from '../types';
 import { PaymentBadge } from './PaymentBadge';
 import { ProofViewButton } from './ProofViewButton';
 import { Alert, Spinner } from './ui';
@@ -19,6 +19,7 @@ export function PaymentCard({ order, onChanged }: { order: Order; onChanged: () 
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [payByPix, setPayByPix] = useState(false);
 
   if (order.status === 'Cancelado') return null;
 
@@ -27,7 +28,7 @@ export function PaymentCard({ order, onChanged }: { order: Order; onChanged: () 
       <h2 className="flex items-center gap-2 font-semibold">
         <CreditCard className="h-5 w-5 text-brand-600" /> Pagamento
       </h2>
-      <PaymentBadge status={order.payment_status} />
+      <PaymentBadge status={order.payment_status} method={order.payment_method} />
     </div>
   );
 
@@ -76,6 +77,37 @@ export function PaymentCard({ order, onChanged }: { order: Order; onChanged: () 
         </Alert>
         {order.payment_proof_path && (
           <ProofViewButton path={order.payment_proof_path} fileName={order.payment_proof_name} />
+        )}
+      </section>
+    );
+  }
+
+  // Cartão ou dinheiro: paga na retirada/entrega (pode trocar para Pix se quiser)
+  if (isInPersonPayment(order.payment_method) && order.payment_status === 'pendente' && !payByPix) {
+    const when = order.delivery_method === 'entrega' ? 'na entrega' : 'na retirada';
+    const method = order.payment_method!;
+    return (
+      <section className="card space-y-4">
+        {header}
+        <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
+          {method === 'dinheiro' ? <Banknote className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" /> : <CreditCard className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />}
+          <div className="text-sm">
+            <p className="font-semibold text-ink">
+              {PAYMENT_METHOD_LABEL[method]} {when}
+            </p>
+            <p className="mt-0.5 text-ink-soft">
+              Valor: <strong className="text-ink">{formatCurrency(order.total)}</strong>
+              {method === 'dinheiro' && order.change_for ? (
+                <> · troco para {formatCurrency(order.change_for)} ({formatCurrency(Number(order.change_for) - Number(order.total))} de troco)</>
+              ) : null}
+            </p>
+            <p className="mt-1 text-ink-soft">Você paga {when}. Não precisa enviar comprovante.</p>
+          </div>
+        </div>
+        {config.pixKey && (
+          <button type="button" className="btn-secondary w-full" onClick={() => setPayByPix(true)}>
+            <QrCode className="h-4 w-4" /> Prefiro pagar agora por Pix
+          </button>
         )}
       </section>
     );

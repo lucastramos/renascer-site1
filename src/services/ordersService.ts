@@ -1,6 +1,6 @@
 import { endOfDay, parseInputDate, startOfDay } from '../lib/dates';
 import { supabase } from '../lib/supabase';
-import type { CartItem, DeliveryMethod, Order, OrderStatus, PaymentStatus, StatusHistoryEntry } from '../types';
+import type { CartItem, DeliveryMethod, Order, OrderStatus, PaymentMethod, PaymentStatus, StatusHistoryEntry } from '../types';
 
 const FULL_SELECT = '*, order_items(*), profiles(full_name, email, phone)';
 const LIST_SELECT =
@@ -13,6 +13,9 @@ export interface CreateOrderInput {
   items: CartItem[];
   /** Código do cupom já validado (opcional). */
   coupon?: string | null;
+  paymentMethod?: PaymentMethod;
+  /** Troco para (só dinheiro). */
+  changeFor?: number | null;
 }
 
 /** Cria o pedido via RPC: o banco valida os itens e calcula os preços. */
@@ -32,8 +35,16 @@ export async function createOrder(input: CreateOrderInput): Promise<string> {
     })),
     // Só envia o cupom quando há um (assim funciona mesmo antes do 008 no banco)
     ...(input.coupon ? { p_coupon: input.coupon } : {}),
+    // Pix é o padrão; só envia quando for outra forma (funciona mesmo antes do 009 no banco)
+    ...(input.paymentMethod && input.paymentMethod !== 'pix'
+      ? { p_payment_method: input.paymentMethod, ...(input.changeFor ? { p_change_for: input.changeFor } : {}) }
+      : {}),
   });
-  if (error) throw error;
+  if (error) {
+    if (error.code === 'PGRST202' && input.paymentMethod && input.paymentMethod !== 'pix')
+      throw new Error('No momento só aceitamos Pix pelo site. Escolha Pix ou fale com a gente pelo WhatsApp.');
+    throw error;
+  }
   return data as string;
 }
 

@@ -1,19 +1,26 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { MapPin, ShoppingCart, Store, TicketPercent, X } from 'lucide-react';
+import { Banknote, CreditCard, MapPin, QrCode, ShoppingCart, Store, TicketPercent, Wallet, X } from 'lucide-react';
 import { Alert, EmptyState, PageHeader, Spinner } from '../components/ui';
 import { useAuth } from '../contexts/AuthContext';
 import { useCart } from '../contexts/CartContext';
 import { getErrorMessage } from '../lib/errors';
-import { formatCurrency, formatNumber } from '../lib/format';
+import { formatCurrency, formatNumber, parseDecimal } from '../lib/format';
 import { calcSubtotal } from '../lib/pricing';
 import { createOrder } from '../services/ordersService';
 import { checkCoupon, clearSavedCoupon, getSavedCoupon, normalizeCode } from '../services/couponsService';
-import type { DeliveryMethod } from '../types';
+import type { DeliveryMethod, PaymentMethod } from '../types';
 
 const OPTIONS: { value: DeliveryMethod; label: string; description: string; icon: typeof Store }[] = [
   { value: 'retirada', label: 'Retirada', description: 'Retire no local quando estiver pronto.', icon: Store },
   { value: 'entrega', label: 'Entrega', description: 'Receba no endereço informado.', icon: MapPin },
+];
+
+const PAYMENT_OPTIONS: { value: PaymentMethod; label: string; icon: typeof CreditCard }[] = [
+  { value: 'pix', label: 'Pix', icon: QrCode },
+  { value: 'cartao_credito', label: 'Cartão de crédito', icon: CreditCard },
+  { value: 'cartao_debito', label: 'Cartão de débito', icon: CreditCard },
+  { value: 'dinheiro', label: 'Dinheiro', icon: Banknote },
 ];
 
 export default function Checkout() {
@@ -22,6 +29,9 @@ export default function Checkout() {
   const navigate = useNavigate();
   const [method, setMethod] = useState<DeliveryMethod>('retirada');
   const [address, setAddress] = useState('');
+  const [payment, setPayment] = useState<PaymentMethod>('pix');
+  const [needChange, setNeedChange] = useState(false);
+  const [changeFor, setChangeFor] = useState('');
   const [notes, setNotes] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -59,6 +69,8 @@ export default function Checkout() {
 
   const discount = coupon ? Math.round(total * coupon.percent) / 100 : 0;
   const finalTotal = Math.round((total - discount) * 100) / 100;
+  const changeValue = parseDecimal(changeFor);
+  const when = method === 'entrega' ? 'na entrega' : 'na retirada';
 
   if (items.length === 0) {
     return (
@@ -81,13 +93,31 @@ export default function Checkout() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (payment === 'dinheiro' && needChange) {
+      if (!Number.isFinite(changeValue) || changeValue <= 0) {
+        setError('Informe para quanto você precisa de troco, ou desmarque a opção de troco.');
+        return;
+      }
+      if (!hasQuote && changeValue < finalTotal) {
+        setError(`O valor para troco precisa ser maior que o total (${formatCurrency(finalTotal)}).`);
+        return;
+      }
+    }
     if (method === 'entrega' && address.trim().length < 10) {
       setError('Informe o endereço completo para entrega (rua, número, bairro e cidade).');
       return;
     }
     setSubmitting(true);
     try {
-      const orderId = await createOrder({ deliveryMethod: method, deliveryAddress: address, notes, items, coupon: coupon?.code ?? null });
+      const orderId = await createOrder({
+        deliveryMethod: method,
+        deliveryAddress: address,
+        notes,
+        items,
+        coupon: coupon?.code ?? null,
+        paymentMethod: payment,
+        changeFor: payment === 'dinheiro' && needChange ? changeValue : null,
+      });
       clear();
       clearSavedCoupon();
       navigate(`/meus-pedidos/${orderId}?novo=1`, { replace: true });
@@ -144,6 +174,79 @@ export default function Checkout() {
                 />
                 <p className="mt-1.5 text-xs text-ink-soft">O valor do frete, se houver, é combinado com a equipe.</p>
               </div>
+            )}
+          </fieldset>
+
+          <fieldset className="card space-y-4">
+            <legend className="sr-only">Forma de pagamento</legend>
+            <h2 className="flex items-center gap-2 font-semibold">
+              <Wallet className="h-5 w-5 text-brand-600" /> Como você quer pagar?
+            </h2>
+            <div className="grid grid-cols-2 gap-2 sm:gap-3">
+              {PAYMENT_OPTIONS.map((o) => (
+                <label
+                  key={o.value}
+                  className={`flex cursor-pointer flex-col gap-1.5 rounded-xl border p-3 transition sm:flex-row sm:gap-3 sm:p-4 ${
+                    payment === o.value ? 'border-brand-400 bg-brand-50 ring-1 ring-brand-400' : 'border-line hover:border-line-strong'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="payment"
+                    value={o.value}
+                    checked={payment === o.value}
+                    onChange={() => setPayment(o.value)}
+                    className="sr-only"
+                  />
+                  <o.icon className="h-5 w-5 shrink-0 text-brand-700 sm:mt-0.5" />
+                  <span>
+                    <span className="block text-sm font-medium sm:text-base">{o.label}</span>
+                    <span className="block text-xs text-ink-soft sm:text-sm">
+                      {o.value === 'pix'
+                        ? 'Pague agora pelo site'
+                        : o.value === 'dinheiro'
+                          ? `Em mãos, ${when}`
+                          : `Na maquininha, ${when}`}
+                    </span>
+                  </span>
+                </label>
+              ))}
+            </div>
+
+            {payment === 'pix' ? (
+              <p className="text-xs text-ink-soft">
+                Depois de enviar o pedido, aparece a chave Pix e o campo para mandar o comprovante. A produção começa assim que
+                conferirmos o pagamento.
+              </p>
+            ) : payment === 'dinheiro' ? (
+              <div className="space-y-3 rounded-xl bg-muted/60 p-4">
+                <label className="flex cursor-pointer items-center gap-2 text-sm">
+                  <input type="checkbox" className="h-5 w-5 accent-brand-500" checked={needChange} onChange={(e) => setNeedChange(e.target.checked)} />
+                  Vou precisar de troco
+                </label>
+                {needChange && (
+                  <div>
+                    <label className="label" htmlFor="change">Troco para quanto?</label>
+                    <div className="relative max-w-[12rem]">
+                      <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-ink-soft">R$</span>
+                      <input
+                        id="change"
+                        className="input pl-10"
+                        inputMode="decimal"
+                        placeholder="Ex.: 200,00"
+                        value={changeFor}
+                        onChange={(e) => setChangeFor(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                )}
+                <p className="text-xs text-ink-soft">O pagamento é feito {when}.</p>
+              </div>
+            ) : (
+              <p className="text-xs text-ink-soft">
+                O pagamento é feito {when}, na maquininha.{' '}
+                {payment === 'cartao_credito' && 'Parcelamento a combinar com a equipe.'}
+              </p>
             )}
           </fieldset>
 
@@ -249,6 +352,13 @@ export default function Checkout() {
               <p className="text-xs text-ink-soft">O desconto também vale para os itens sob orçamento.</p>
             )}
           </div>
+          <p className="flex items-center justify-between text-sm">
+            <span className="text-ink-soft">Pagamento</span>
+            <span className="font-medium">
+              {PAYMENT_OPTIONS.find((o) => o.value === payment)?.label}
+              {payment !== 'pix' && <span className="font-normal text-ink-soft"> · {when}</span>}
+            </span>
+          </p>
           {hasQuote && <Alert variant="warning">Itens sob orçamento serão precificados após análise.</Alert>}
           {error && <Alert variant="error">{error}</Alert>}
           <button type="submit" className="btn-primary w-full py-3" disabled={submitting}>
