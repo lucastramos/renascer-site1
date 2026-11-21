@@ -90,6 +90,11 @@ export function Header() {
                 {l.label}
               </NavLink>
             ))}
+            {session && (
+              <NavLink to="/enderecos" className={(a) => `${linkClass(a)} py-3 text-base`}>
+                Meus endereços
+              </NavLink>
+            )}
             {isAdmin && (
               <NavLink to="/admin" className={(a) => `${linkClass(a)} py-3 text-base`}>
                 Painel do proprietário

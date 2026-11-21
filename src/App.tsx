@@ -12,6 +12,7 @@ import Contact from './pages/Contact';
 import Reseller from './pages/Reseller';
 import Home from './pages/Home';
 import MyOrders from './pages/MyOrders';
+import Addresses from './pages/Addresses';
 import NotFound from './pages/NotFound';
 import OrderDetail from './pages/OrderDetail';
 import ProductPage from './pages/ProductPage';
@@ -71,6 +72,7 @@ export default function App() {
                 <Route path="checkout" element={<Checkout />} />
                 <Route path="meus-pedidos" element={<MyOrders />} />
                 <Route path="meus-pedidos/:id" element={<OrderDetail />} />
+                <Route path="enderecos" element={<Addresses />} />
               </Route>
               <Route path="*" element={<NotFound />} />
             </Route>

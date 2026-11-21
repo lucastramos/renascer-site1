@@ -30,6 +30,9 @@ export function Footer() {
             <li>
               <Link to="/meus-pedidos" className="inline-block py-1.5 hover:text-brand-700">Meus pedidos</Link>
             </li>
+            <li>
+              <Link to="/enderecos" className="inline-block py-1.5 hover:text-brand-700">Meus endereços</Link>
+            </li>
           </ul>
         </nav>
 
