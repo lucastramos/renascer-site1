@@ -30,6 +30,7 @@ const AdminProducts = lazy(() => import('./pages/admin/Products'));
 const AdminCustomers = lazy(() => import('./pages/admin/Customers'));
 const AdminCatalog = lazy(() => import('./pages/admin/Catalog'));
 const AdminCoupons = lazy(() => import('./pages/admin/Coupons'));
+const AdminSiteImages = lazy(() => import('./pages/admin/SiteImages'));
 
 function MissingConfig() {
   return (
@@ -86,6 +87,7 @@ export default function App() {
                 <Route path="produtos" element={<AdminProducts />} />
                 <Route path="catalogo" element={<AdminCatalog />} />
                 <Route path="cupons" element={<AdminCoupons />} />
+                <Route path="imagens" element={<AdminSiteImages />} />
                 <Route path="clientes" element={<AdminCustomers />} />
               </Route>
             </Route>

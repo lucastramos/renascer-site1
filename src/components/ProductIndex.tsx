@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Store } from 'lucide-react';
 import { SERVICES, type Service } from '../lib/services';
 import { whatsappLink } from '../lib/whatsapp';
+import { useAsync } from '../hooks/useAsync';
+import { getIndexImages, type IndexImages } from '../services/siteSettingsService';
 
 /** Destino de cada item: pedido online, WhatsApp (orçamento) ou contato. */
 function ItemLink({ service, className, children }: { service: Service; className: string; children: ReactNode }) {
@@ -25,16 +27,19 @@ const CARD =
 export function ProductIndex() {
   const online = SERVICES.filter((s) => s.to);
   const quote = SERVICES.filter((s) => !s.to);
+  // Imagens escolhidas em Painel → Imagens do site (se não escolheu, usa as padrão)
+  const { data } = useAsync<IndexImages>(() => getIndexImages().catch(() => ({})), []);
+  const chosen = data ?? {};
 
   const card = (s: Service) => (
     <ItemLink key={s.slug} service={s} className={CARD}>
       <span className="block overflow-hidden bg-black">
         {/* Mostra a parte de cima da arte (a foto); o nome vem logo abaixo */}
         <img
-          src={s.image}
+          src={chosen[s.slug] || s.image}
           alt=""
           loading="lazy"
-          className="aspect-[4/3] w-full object-cover object-top transition duration-500 group-hover:scale-105"
+          className={`aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105 ${chosen[s.slug] ? 'object-center' : 'object-top'}`}
         />
       </span>
       <span className="flex flex-1 flex-col px-2 py-2 sm:px-3 sm:py-2.5">
@@ -65,11 +70,22 @@ export function ProductIndex() {
         <div className="grid grid-cols-3 gap-2 sm:gap-3 md:grid-cols-5 xl:grid-cols-9">
           {online.map(card)}
           <Link to="/revendedor" className={CARD}>
-            <span className="flex aspect-[4/3] items-center justify-center bg-[radial-gradient(80%_70%_at_70%_20%,rgba(217,174,69,0.4),transparent_65%),linear-gradient(160deg,#141414,#0b0b0c)]">
-              <span className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-[#d9ae45] text-[#e8c463] transition group-hover:scale-110">
-                <Store className="h-5 w-5" />
+            {chosen.revendedor ? (
+              <span className="block overflow-hidden bg-black">
+                <img
+                  src={chosen.revendedor}
+                  alt=""
+                  loading="lazy"
+                  className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105"
+                />
               </span>
-            </span>
+            ) : (
+              <span className="flex aspect-[4/3] items-center justify-center bg-[radial-gradient(80%_70%_at_70%_20%,rgba(217,174,69,0.4),transparent_65%),linear-gradient(160deg,#141414,#0b0b0c)]">
+                <span className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-[#d9ae45] text-[#e8c463] transition group-hover:scale-110">
+                  <Store className="h-5 w-5" />
+                </span>
+              </span>
+            )}
             <span className="flex flex-1 flex-col px-2 py-2 sm:px-3 sm:py-2.5">
               <span className="text-xs font-semibold leading-tight sm:text-sm">Área do revendedor</span>
               <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-brand-700">

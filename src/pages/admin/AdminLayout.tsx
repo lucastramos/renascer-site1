@@ -4,6 +4,7 @@ import {
   Box,
   ClipboardList,
   ExternalLink,
+  Image,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -21,6 +22,7 @@ const LINKS = [
   { to: '/admin/produtos', label: 'Produtos e preços', icon: Package, end: false },
   { to: '/admin/catalogo', label: 'Catálogo 3D', icon: Box, end: false },
   { to: '/admin/cupons', label: 'Cupons', icon: TicketPercent, end: false },
+  { to: '/admin/imagens', label: 'Imagens do site', icon: Image, end: false },
   { to: '/admin/clientes', label: 'Clientes', icon: Users, end: false },
 ];
 
