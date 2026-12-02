@@ -11,7 +11,7 @@ import { whatsappLink } from '../lib/whatsapp';
 import { catalogPhotoUrl, listCatalog, listQuantityTiers, type CatalogItem, type QuantityTier } from '../services/catalogService';
 
 export const priceLabel = (it: CatalogItem) =>
-  it.price_from != null ? `Valor: ${formatCurrency(it.price_from)}` : 'Sob consulta';
+  it.price_from != null ? `Valor: ${formatCurrency(it.price_from)}` : 'Sem valor';
 
 // Faixas de preço por quantidade: uma única consulta compartilhada pela vitrine,
 // pela página inicial e pela janela da peça.

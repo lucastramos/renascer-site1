@@ -218,11 +218,9 @@ function CatalogForm({
     e.preventDefault();
     setError(null);
     if (name.trim().length < 2) return setError('Informe o nome da peça.');
-    let priceFrom: number | null = null;
-    if (price.trim()) {
-      priceFrom = parseDecimal(price);
-      if (!Number.isFinite(priceFrom) || priceFrom < 0) return setError('Preço inválido. Deixe em branco para "sob consulta".');
-    }
+    if (!price.trim()) return setError('Informe o valor da peça.');
+    const priceFrom = Math.round(parseDecimal(price) * 100) / 100;
+    if (!Number.isFinite(priceFrom) || priceFrom <= 0) return setError('Valor inválido. Ex.: 35,00');
     if (photos.length === 0) return setError('Adicione pelo menos uma foto da peça.');
 
     // Faixas de quantidade: ignora linhas totalmente vazias
@@ -349,7 +347,7 @@ function CatalogForm({
         </div>
         <div>
           <label className="label" htmlFor="cat-price">Valor (R$)</label>
-          <input id="cat-price" className="input" inputMode="decimal" value={price} placeholder="Sob consulta" onChange={(e) => setPrice(e.target.value)} />
+          <input id="cat-price" className="input" inputMode="decimal" value={price} placeholder="Ex.: 35,00" required onChange={(e) => setPrice(e.target.value)} />
         </div>
       </div>
       <div>
@@ -519,9 +517,11 @@ export default function AdminCatalog() {
                   </div>
                   <div className="flex flex-1 flex-col p-4">
                     <h3 className="font-semibold [overflow-wrap:anywhere]">{it.name}</h3>
-                    <p className="mt-0.5 text-sm text-brand-700">
-                      {it.price_from != null ? `Valor: ${formatCurrency(it.price_from)}` : 'Sob consulta'}
-                    </p>
+                    {it.price_from != null ? (
+                      <p className="mt-0.5 text-sm text-brand-700">Valor: {formatCurrency(it.price_from)}</p>
+                    ) : (
+                      <p className="mt-0.5 text-sm font-medium text-red-700">Sem valor — defina o valor para aparecer no site</p>
+                    )}
                     {tiers?.[it.id]?.length ? (
                       <p className="mt-1 inline-flex items-center gap-1 text-xs text-ink-soft">
                         <Layers className="h-3.5 w-3.5 text-brand-600" />

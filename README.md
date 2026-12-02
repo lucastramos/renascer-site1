@@ -113,8 +113,10 @@ update public.profiles set role = 'admin' where email = 'seu-email@exemplo.com';
 com o preço vigente do produto (o cliente não consegue alterar valores). Cada item guarda o preço da época,
 então mudar o preço depois não altera pedidos antigos.
 
-**Sob orçamento.** Itens de impressão 3D entram sem valor. No detalhe do pedido, o admin define o valor do item
-e o total é recalculado automaticamente.
+**Impressão 3D.** As peças são vendidas pelo Catálogo 3D, com o Valor que o proprietário cadastra no painel
+(obrigatório; peças sem valor não aparecem no site). Rode `supabase/014_3d_sem_orcamento.sql` para desativar o
+antigo produto "Impressão 3D sob orçamento". Pedidos antigos com itens sem valor ainda podem ser precificados
+no detalhe do pedido.
 
 **Status.** Recebido → Em análise → Aguardando pagamento → Em produção → Pronto → Enviado → Concluído (ou Cancelado).
 Toda mudança fica registrada com data/hora em `order_status_history`. O cliente pode cancelar enquanto o pedido estiver "Recebido".

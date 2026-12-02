@@ -28,7 +28,8 @@ export async function listCatalog(opts: { includeInactive?: boolean } = {}) {
     .select('*')
     .order('sort_order', { ascending: true })
     .order('created_at', { ascending: false });
-  if (!opts.includeInactive) query = query.eq('active', true);
+  // Na vitrine só entram peças ativas e com Valor definido pelo proprietário
+  if (!opts.includeInactive) query = query.eq('active', true).not('price_from', 'is', null);
   const { data, error } = await query;
   if (error) throw error;
   return (data ?? []) as CatalogItem[];

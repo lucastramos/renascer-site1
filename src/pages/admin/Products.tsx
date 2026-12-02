@@ -93,7 +93,7 @@ function ProductForm({ initial, onCancel, onSubmit }: {
         <label className="label" htmlFor="pricing">Tipo de preço</label>
         <select id="pricing" className="input" value={form.pricing_type} onChange={(e) => setForm({ ...form, pricing_type: e.target.value as PricingType })}>
           <option value="m2">Por m² (cálculo automático)</option>
-          <option value="orcamento">Sob orçamento</option>
+          {form.pricing_type === 'orcamento' && <option value="orcamento">Sob orçamento (antigo)</option>}
         </select>
       </div>
       <div className="sm:col-span-2">
