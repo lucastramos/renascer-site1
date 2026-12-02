@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, MessageCircle, XCircle } from 'lucide-react';
 import { OrderItemsList } from '../components/OrderItemsList';
+import { OrderTotals } from '../components/OrderTotals';
 import { OrderTimeline } from '../components/OrderTimeline';
 import { PaymentCard } from '../components/PaymentCard';
 import { StatusBadge } from '../components/StatusBadge';
@@ -11,6 +12,7 @@ import { getErrorMessage } from '../lib/errors';
 import { formatCurrency, formatDateTime, formatOrderCode } from '../lib/format';
 import { buildOrderSummary, whatsappLink } from '../lib/whatsapp';
 import { cancelMyOrder, getOrder, getOrderHistory } from '../services/ordersService';
+import { paymentMethodLabel } from '../types';
 import NotFound from './NotFound';
 
 export default function OrderDetail() {
@@ -106,10 +108,7 @@ export default function OrderDetail() {
           <section className="card">
             <h2 className="font-semibold">Itens</h2>
             <OrderItemsList items={order.order_items ?? []} />
-            <div className="flex items-baseline justify-between border-t border-line pt-4">
-              <span className="text-sm text-ink-soft">Total</span>
-              <span className="text-xl font-semibold">{formatCurrency(order.total)}</span>
-            </div>
+            <OrderTotals order={order} />
             {order.has_pending_quote && (
               <p className="mt-2 text-sm text-brand-700">Há itens aguardando orçamento — o total será atualizado.</p>
             )}
@@ -123,6 +122,13 @@ export default function OrderDetail() {
               <p className="text-ink-soft">Recebimento</p>
               <p>{order.delivery_method === 'entrega' ? 'Entrega' : 'Retirada no local'}</p>
               {order.delivery_address && <p className="text-ink-soft">{order.delivery_address}</p>}
+            </div>
+            <div>
+              <p className="text-ink-soft">Pagamento</p>
+              <p>{paymentMethodLabel(order.payment_method)}</p>
+              {order.payment_method === 'dinheiro' && order.change_for != null && (
+                <p className="text-ink-soft">Troco para {formatCurrency(order.change_for)}</p>
+              )}
             </div>
             {order.notes && (
               <div>

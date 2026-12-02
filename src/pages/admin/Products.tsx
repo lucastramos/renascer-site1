@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Check, Pencil, Plus, Power, Store, User, X } from 'lucide-react';
+import { Check, Pencil, Plus, Power, X } from 'lucide-react';
 import { Alert, EmptyState, ErrorState, LoadingState, PageHeader, Spinner } from '../../components/ui';
 import { useAsync } from '../../hooks/useAsync';
 import { CATEGORY_LABEL } from '../../lib/categories';
@@ -25,11 +25,10 @@ interface FormState {
   description: string;
   pricing_type: PricingType;
   price: string;
-  resellerPrice: string;
   active: boolean;
 }
 
-const EMPTY: FormState = { name: '', category: 'banner', description: '', pricing_type: 'm2', price: '', resellerPrice: '', active: true };
+const EMPTY: FormState = { name: '', category: 'banner', description: '', pricing_type: 'm2', price: '', active: true };
 
 const toForm = (p: Product): FormState => ({
   name: p.name,
@@ -37,13 +36,11 @@ const toForm = (p: Product): FormState => ({
   description: p.description ?? '',
   pricing_type: p.pricing_type,
   price: toField(p.price_per_m2),
-  resellerPrice: toField(p.reseller_price_per_m2),
   active: p.active,
 });
 
-function ProductForm({ initial, supportsReseller, onCancel, onSubmit }: {
+function ProductForm({ initial, onCancel, onSubmit }: {
   initial: FormState;
-  supportsReseller: boolean;
   onCancel: () => void;
   onSubmit: (input: ProductInput) => Promise<void>;
 }) {
@@ -57,14 +54,10 @@ function ProductForm({ initial, supportsReseller, onCancel, onSubmit }: {
     setError(null);
     if (form.name.trim().length < 2) return setError('Informe o nome do produto.');
     let price: number | null = null;
-    let resellerPrice: number | null = null;
     if (byArea) {
       const p = readPrice(form.price, true);
-      if (p === undefined) return setError('Informe um preço comum por m² válido.');
+      if (p === undefined) return setError('Informe um preço por m² válido.');
       price = p;
-      const r = readPrice(form.resellerPrice, false);
-      if (r === undefined) return setError('Preço de revendedor inválido.');
-      resellerPrice = r;
     }
     setSaving(true);
     try {
@@ -74,7 +67,6 @@ function ProductForm({ initial, supportsReseller, onCancel, onSubmit }: {
         description: form.description.trim() || null,
         pricing_type: form.pricing_type,
         price_per_m2: price,
-        ...(supportsReseller ? { reseller_price_per_m2: resellerPrice } : {}),
         active: form.active,
       });
     } catch (err) {
@@ -104,15 +96,10 @@ function ProductForm({ initial, supportsReseller, onCancel, onSubmit }: {
           <option value="orcamento">Sob orçamento</option>
         </select>
       </div>
-      <div>
-        <label className="label" htmlFor="price">Preço cliente comum (R$/m²)</label>
+      <div className="sm:col-span-2">
+        <label className="label" htmlFor="price">Preço (R$/m²)</label>
         <input id="price" className="input" inputMode="decimal" placeholder="Ex.: 60,00" disabled={!byArea}
           value={byArea ? form.price : ''} onChange={(e) => setForm({ ...form, price: e.target.value })} />
-      </div>
-      <div>
-        <label className="label" htmlFor="rprice">Preço revendedor (R$/m²) <span className="font-normal text-ink-soft">— opcional</span></label>
-        <input id="rprice" className="input" inputMode="decimal" placeholder="Ex.: 45,00" disabled={!byArea || !supportsReseller}
-          value={byArea ? form.resellerPrice : ''} onChange={(e) => setForm({ ...form, resellerPrice: e.target.value })} />
       </div>
       <div className="sm:col-span-2">
         <label className="label" htmlFor="description">Descrição (opcional)</label>
@@ -131,25 +118,22 @@ function ProductForm({ initial, supportsReseller, onCancel, onSubmit }: {
   );
 }
 
-/** Edição rápida dos dois preços por m² direto na tabela. */
-function PriceEditor({ product, supportsReseller, onSaved }: { product: Product; supportsReseller: boolean; onSaved: () => void }) {
+/** Edição rápida do preço por m² direto na tabela. */
+function PriceEditor({ product, onSaved }: { product: Product; onSaved: () => void }) {
   const [common, setCommon] = useState(toField(product.price_per_m2));
-  const [reseller, setReseller] = useState(toField(product.reseller_price_per_m2));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
-  const changed = common !== toField(product.price_per_m2) || reseller !== toField(product.reseller_price_per_m2);
+  const changed = common !== toField(product.price_per_m2);
 
   const save = async () => {
     setError(null);
     const c = readPrice(common, true);
-    if (c === undefined) return setError('Preço comum inválido.');
-    const r = readPrice(reseller, false);
-    if (r === undefined) return setError('Preço de revendedor inválido.');
+    if (c === undefined) return setError('Preço inválido.');
     setSaving(true);
     try {
-      await updateProduct(product.id, { price_per_m2: c, ...(supportsReseller ? { reseller_price_per_m2: r } : {}) });
+      await updateProduct(product.id, { price_per_m2: c });
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
       onSaved();
@@ -160,51 +144,35 @@ function PriceEditor({ product, supportsReseller, onSaved }: { product: Product;
     }
   };
 
-  const field = (id: string, value: string, set: (v: string) => void, icon: typeof User, label: string, placeholder: string, disabled = false) => {
-    const Icon = icon;
-    return (
-      <label className="block" htmlFor={id}>
-        <span className="mb-1 flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-ink-soft">
-          <Icon className="h-3 w-3" /> {label}
-        </span>
-        <span className="relative block">
-          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ink-soft">R$</span>
-          <input
-            id={id}
-            className="input w-32 py-2 pl-8 pr-2"
-            inputMode="decimal"
-            placeholder={placeholder}
-            value={value}
-            disabled={disabled}
-            onChange={(e) => set(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && changed && void save()}
-          />
-        </span>
-      </label>
-    );
-  };
-
   return (
     <div>
       <div className="flex flex-wrap items-end gap-2">
-        {field(`c-${product.id}`, common, setCommon, User, 'Comum /m²', '60,00')}
-        {field(`r-${product.id}`, reseller, setReseller, Store, 'Revendedor /m²', supportsReseller ? 'opcional' : '—', !supportsReseller)}
+        <span className="relative block">
+          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ink-soft">R$</span>
+          <input
+            id={`c-${product.id}`}
+            className="input w-32 py-2 pl-8 pr-2"
+            inputMode="decimal"
+            placeholder="60,00"
+            value={common}
+            aria-label={`Preço por m² de ${product.name}`}
+            onChange={(e) => setCommon(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && changed && void save()}
+          />
+        </span>
         <button
           type="button"
           className={`btn px-3 py-2 ${changed ? 'bg-green-600 text-white hover:bg-green-700' : 'border border-line text-ink-faint'}`}
           disabled={!changed || saving}
           onClick={save}
-          title="Salvar preços"
+          title="Salvar preço"
         >
           {saving ? <Spinner /> : <Check className="h-4 w-4" />}
           <span className="sr-only">Salvar</span>
         </button>
       </div>
-      {saved && <p className="mt-1 text-xs font-medium text-green-700">Preços salvos.</p>}
+      {saved && <p className="mt-1 text-xs font-medium text-green-700">Preço salvo.</p>}
       {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
-      {supportsReseller && !reseller.trim() && (
-        <p className="mt-1 text-[11px] text-ink-faint">Sem preço de revendedor: o revendedor paga o comum menos o desconto do cadastro dele.</p>
-      )}
     </div>
   );
 }
@@ -213,8 +181,6 @@ export default function AdminProducts() {
   const { data, loading, error, reload } = useAsync(() => listProducts({ includeInactive: true }), []);
   const [editing, setEditing] = useState<Product | 'new' | null>(null);
   const [toggleError, setToggleError] = useState<string | null>(null);
-  // A coluna de preço de revendedor existe depois de rodar supabase/004_preco_lojista.sql
-  const supportsReseller = !!data?.length && data.some((p) => 'reseller_price_per_m2' in p);
 
   const toggleActive = async (p: Product) => {
     setToggleError(null);
@@ -230,7 +196,7 @@ export default function AdminProducts() {
     <div className="mx-auto max-w-6xl">
       <PageHeader
         title="Produtos e preços"
-        subtitle="Preço por m² para cliente comum e para revendedor. Alterações valem para novos pedidos; pedidos já feitos mantêm o valor da época."
+        subtitle="Preço por m² de cada produto. Alterações valem para novos pedidos; pedidos já feitos mantêm o valor da época."
         action={
           editing === null && (
             <button type="button" className="btn-primary shrink-0 whitespace-nowrap" onClick={() => setEditing('new')}>
@@ -240,19 +206,10 @@ export default function AdminProducts() {
         }
       />
 
-      {data && data.length > 0 && !supportsReseller && (
-        <div className="mb-4">
-          <Alert variant="warning">
-            Para definir o preço de revendedor, rode o arquivo <code>supabase/004_preco_lojista.sql</code> no SQL Editor do Supabase.
-          </Alert>
-        </div>
-      )}
-
       {editing !== null && (
         <ProductForm
           key={editing === 'new' ? 'new' : editing.id}
           initial={editing === 'new' ? EMPTY : toForm(editing)}
-          supportsReseller={supportsReseller}
           onCancel={() => setEditing(null)}
           onSubmit={async (input) => {
             if (editing === 'new') await createProduct(input);
@@ -293,9 +250,8 @@ export default function AdminProducts() {
                   <td className="td">
                     {p.pricing_type === 'm2' ? (
                       <PriceEditor
-                        key={`${p.id}-${p.price_per_m2}-${p.reseller_price_per_m2}`}
+                        key={`${p.id}-${p.price_per_m2}`}
                         product={p}
-                        supportsReseller={supportsReseller}
                         onSaved={reload}
                       />
                     ) : (

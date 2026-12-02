@@ -21,21 +21,28 @@ export const PRODUCTION_STATUSES: OrderStatus[] = ['Em produção', 'Pronto', 'E
 
 export const PAYMENT_STATUSES: PaymentStatus[] = ['pendente', 'em_analise', 'pago', 'recusado', 'reembolsado'];
 
+export type PaymentMethod = 'pix' | 'cartao_credito' | 'cartao_debito' | 'dinheiro';
+
+export const PAYMENT_METHOD_LABEL: Record<PaymentMethod, string> = {
+  pix: 'Pix',
+  cartao_credito: 'Cartão de crédito',
+  cartao_debito: 'Cartão de débito',
+  dinheiro: 'Dinheiro',
+};
+
+/** Rótulo da forma de pagamento (pedidos antigos sem forma = Pix). */
+export const paymentMethodLabel = (m: string | null | undefined) =>
+  PAYMENT_METHOD_LABEL[(m ?? 'pix') as PaymentMethod] ?? m ?? 'Pix';
+
+/** Cartão/dinheiro: pago na retirada ou na entrega. */
+export const paysOnDelivery = (m: string | null | undefined) => !!m && m !== 'pix';
+
 export const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = {
   pendente: 'Aguardando pagamento',
   em_analise: 'Comprovante em análise',
   pago: 'Pagamento confirmado',
   recusado: 'Comprovante recusado',
   reembolsado: 'Reembolsado',
-};
-
-export type ResellerStatus = 'nenhum' | 'pendente' | 'aprovado' | 'recusado';
-
-export const RESELLER_STATUS_LABEL: Record<ResellerStatus, string> = {
-  nenhum: '—',
-  pendente: 'Revendedor: aguardando',
-  aprovado: 'Revendedor',
-  recusado: 'Revendedor recusado',
 };
 
 export interface Profile {
@@ -45,12 +52,6 @@ export interface Profile {
   phone: string | null;
   role: Role;
   created_at: string;
-  // Área do revendedor (colunas criadas por supabase/003_lojistas.sql)
-  reseller_status?: ResellerStatus;
-  reseller_discount?: number;
-  company_name?: string | null;
-  company_document?: string | null;
-  reseller_requested_at?: string | null;
 }
 
 export interface Product {
@@ -60,8 +61,6 @@ export interface Product {
   description: string | null;
   pricing_type: PricingType;
   price_per_m2: number | null;
-  /** Preço por m² para revendedores aprovados (vazio = usa o % de desconto do revendedor). */
-  reseller_price_per_m2?: number | null;
   active: boolean;
   created_at: string;
 }
@@ -100,10 +99,13 @@ export interface Order {
   payment_proof_uploaded_at: string | null;
   payment_reviewed_at: string | null;
   payment_note: string | null;
-  /** Desconto de revendedor aplicado no pedido (%). */
-  discount_percent?: number;
-  /** Pedido feito por revendedor aprovado. */
-  reseller_order?: boolean;
+  /** Troco para (pagamento em dinheiro). */
+  change_for?: number | null;
+  /** Cupom usado no pedido. */
+  coupon_code?: string | null;
+  coupon_percent?: number;
+  /** Valor descontado pelo cupom (R$). */
+  discount_amount?: number;
   created_at: string;
   updated_at: string;
   order_items?: OrderItem[];
@@ -118,9 +120,24 @@ export interface StatusHistoryEntry {
   changed_at: string;
 }
 
+/** Peça do Catálogo 3D no carrinho (preço fixo por unidade). */
+export interface CartCatalogPiece {
+  id: string;
+  name: string;
+  /** Foto de capa (caminho no bucket "catalogo"). */
+  image: string | null;
+  /** "Valor" da peça no momento em que foi ao carrinho (prévia; o banco confirma). */
+  price: number;
+  /** Preço por quantidade: a partir de `min_qty` unidades, `unit_price` cada. */
+  tiers?: { min_qty: number; unit_price: number }[];
+}
+
 export interface CartItem {
   localId: string;
-  product: Product;
+  /** Produto (banner, adesivo, 3D sob orçamento). Ausente quando é peça do catálogo. */
+  product?: Product;
+  /** Peça do Catálogo 3D. */
+  catalog?: CartCatalogPiece;
   width_m: number | null;
   height_m: number | null;
   quantity: number;

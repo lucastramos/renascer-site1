@@ -1,50 +1,69 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { BadgePercent, ChevronLeft, ChevronRight, Layers, MessageCircle, ShoppingBag, X } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Check, ChevronLeft, ChevronRight, Layers, MessageCircle, Minus, Plus, ShoppingBag, ShoppingCart, X } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { useCart } from '../contexts/CartContext';
+import type { CartCatalogPiece } from '../types';
 import { useAsync } from '../hooks/useAsync';
 import { formatCurrency } from '../lib/format';
+import { catalogUnitPrice } from '../lib/pricing';
 import { whatsappLink } from '../lib/whatsapp';
-import { catalogPhotoUrl, listCatalog, listResellerTiers, type CatalogItem, type ResellerTier } from '../services/catalogService';
+import { catalogPhotoUrl, listCatalog, listQuantityTiers, type CatalogItem, type QuantityTier } from '../services/catalogService';
 
 export const priceLabel = (it: CatalogItem) =>
   it.price_from != null ? `Valor: ${formatCurrency(it.price_from)}` : 'Sob consulta';
 
-/**
- * Tabela de preço por quantidade (só carrega para revendedor aprovado ou proprietário;
- * o banco também bloqueia para os demais).
- */
-export function useResellerTiers() {
-  const { session, priceTier, isAdmin } = useAuth();
-  const canSee = !!session && (priceTier.reseller || isAdmin);
-  const { data } = useAsync<Record<string, ResellerTier[]>>(
-    () => (canSee ? listResellerTiers().catch(() => ({})) : Promise.resolve({})),
-    [canSee, session?.user.id],
-  );
-  const tiers: Record<string, ResellerTier[]> = data ?? {};
-  return { tiers, isReseller: priceTier.reseller, isAdmin };
+// Faixas de preço por quantidade: uma única consulta compartilhada pela vitrine,
+// pela página inicial e pela janela da peça.
+let tiersRequest: Promise<Record<string, QuantityTier[]>> | null = null;
+const loadTiers = () => (tiersRequest ??= listQuantityTiers().catch(() => ({})));
+
+/** Faixas de preço por quantidade de todas as peças (vazio enquanto carrega). */
+export function useQuantityTiers(): Record<string, QuantityTier[]> {
+  const { data } = useAsync(loadTiers, []);
+  return data ?? {};
 }
 
-/** Menor preço de revenda da peça (para o selo do card). */
-export const lowestTier = (tiers?: ResellerTier[]) =>
-  tiers?.length ? Math.min(...tiers.map((t) => t.unit_price)) : null;
+/** Menor preço por unidade nas faixas (para o selo do card). */
+export const lowestTier = (tiers?: QuantityTier[]) => (tiers?.length ? Math.min(...tiers.map((t) => t.unit_price)) : null);
 
-function ResellerTable({ tiers }: { tiers: ResellerTier[] }) {
+/** Selo do card: "Leve mais: a partir de R$ X/un." */
+export function TierBadge({ tiers }: { tiers?: QuantityTier[] }) {
+  const low = lowestTier(tiers);
+  if (low == null) return null;
+  return (
+    <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-medium text-brand-700 ring-1 ring-inset ring-brand-200">
+      <Layers className="h-3 w-3" /> Leve mais: até {formatCurrency(low)}/un.
+    </p>
+  );
+}
+
+/** Tabela "Preço por quantidade", com a faixa da quantidade escolhida em destaque. */
+function QuantityTable({ price, tiers, qty, onPick }: { price: number; tiers: QuantityTier[]; qty: number; onPick: (q: number) => void }) {
+  const rows = [{ min_qty: 1, unit_price: price }, ...tiers.filter((t) => t.min_qty > 1)];
+  const activeQty = [...rows].reverse().find((r) => r.min_qty <= qty)?.min_qty;
   return (
     <div className="rounded-xl border border-brand-200 bg-brand-50 p-3">
       <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-brand-700">
-        <Layers className="h-3.5 w-3.5" /> Preço de revendedor
+        <Layers className="h-3.5 w-3.5" /> Preço por quantidade
       </p>
       <table className="w-full text-sm">
         <tbody>
-          {tiers.map((t, i) => {
-            const next = tiers[i + 1];
+          {rows.map((t, i) => {
+            const next = rows[i + 1];
+            const active = t.min_qty === activeQty;
             return (
-              <tr key={t.min_qty} className="border-t border-brand-200/70 first:border-0">
-                <td className="py-1.5 text-ink-soft">
-                  {next ? `${t.min_qty} a ${next.min_qty - 1} un.` : `${t.min_qty}+ un.`}
+              <tr
+                key={t.min_qty}
+                className={`cursor-pointer border-t border-brand-200/70 first:border-0 ${active ? 'font-semibold text-ink' : 'text-ink-soft hover:text-ink'}`}
+                onClick={() => onPick(t.min_qty)}
+                title={`Escolher ${t.min_qty} un.`}
+              >
+                <td className="py-1.5">
+                  {active && <Check className="-ml-0.5 mr-1 inline h-3.5 w-3.5 text-green-700" />}
+                  {next ? (t.min_qty === next.min_qty - 1 ? `${t.min_qty} un.` : `${t.min_qty} a ${next.min_qty - 1} un.`) : `${t.min_qty}+ un.`}
                 </td>
-                <td className="py-1.5 text-right font-semibold">
+                <td className="py-1.5 text-right">
                   {formatCurrency(t.unit_price)} <span className="text-xs font-normal text-ink-soft">/un.</span>
                 </td>
               </tr>
@@ -56,16 +75,91 @@ function ResellerTable({ tiers }: { tiers: ResellerTier[] }) {
   );
 }
 
+/** Quantidade + "Adicionar ao carrinho" para peça com Valor definido. */
+function AddPieceToCart({ item }: { item: CatalogItem }) {
+  const tiers = useQuantityTiers()[item.id];
+  const { session } = useAuth();
+  const { addItem } = useCart();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [qty, setQty] = useState(1);
+  const [added, setAdded] = useState(false);
+
+  const piece: CartCatalogPiece = {
+    id: item.id,
+    name: item.name,
+    image: item.images[0] ?? null,
+    price: Number(item.price_from),
+    tiers: tiers?.length ? tiers : undefined,
+  };
+  const unit = catalogUnitPrice(piece, qty);
+  const nextTier = tiers?.find((t) => t.min_qty > qty && t.unit_price < unit);
+  const change = (n: number) => {
+    setAdded(false);
+    setQty(Math.min(10000, Math.max(1, Math.round(n) || 1)));
+  };
+
+  const add = () => {
+    if (!session) {
+      navigate('/entrar', { state: { from: location.pathname } });
+      return;
+    }
+    addItem({ catalog: piece, width_m: null, height_m: null, quantity: qty, notes: '', file_path: null, file_name: null });
+    setAdded(true);
+  };
+
+  return (
+    <div className="space-y-2">
+      {tiers?.length ? <QuantityTable price={piece.price} tiers={tiers} qty={qty} onPick={change} /> : null}
+      <div className="flex items-center justify-between gap-3">
+        <div className="inline-flex items-center rounded-xl border border-line">
+          <button type="button" className="px-3 py-2 text-ink-soft hover:text-ink disabled:opacity-40" onClick={() => change(qty - 1)} disabled={qty <= 1} aria-label="Diminuir quantidade">
+            <Minus className="h-4 w-4" />
+          </button>
+          <input
+            className="w-14 border-0 bg-transparent p-0 text-center text-sm font-medium focus:ring-0"
+            inputMode="numeric"
+            value={qty}
+            onChange={(e) => change(Number(e.target.value.replace(/\D/g, '')))}
+            aria-label="Quantidade"
+          />
+          <button type="button" className="px-3 py-2 text-ink-soft hover:text-ink" onClick={() => change(qty + 1)} aria-label="Aumentar quantidade">
+            <Plus className="h-4 w-4" />
+          </button>
+        </div>
+        <div className="text-right">
+          <p className="text-lg font-semibold">{formatCurrency(unit * qty)}</p>
+          {qty > 1 && (
+            <p className="text-xs text-ink-soft">
+              {unit < piece.price && <span className="mr-1 line-through">{formatCurrency(piece.price)}</span>}
+              {formatCurrency(unit)} /un.
+            </p>
+          )}
+        </div>
+      </div>
+      {nextTier && (
+        <button type="button" className="w-full text-left text-xs font-medium text-brand-700 hover:underline" onClick={() => change(nextTier.min_qty)}>
+          Leve {nextTier.min_qty} ou mais e pague {formatCurrency(nextTier.unit_price)} cada.
+        </button>
+      )}
+      <button type="button" className="btn-primary w-full py-3" onClick={add}>
+        <ShoppingCart className="h-4 w-4" /> {session ? 'Adicionar ao carrinho' : 'Entrar para comprar'}
+      </button>
+      {added && (
+        <Link to="/carrinho" className="flex items-center justify-center gap-1.5 rounded-xl bg-green-50 px-3 py-2 text-sm font-medium text-green-800 ring-1 ring-inset ring-green-200">
+          <Check className="h-4 w-4" /> Adicionado! Ver carrinho
+        </Link>
+      )}
+    </div>
+  );
+}
+
 export function CatalogLightbox({
   item,
-  tiers,
-  isReseller = false,
   onClose,
   onOrder,
 }: {
   item: CatalogItem;
-  tiers?: ResellerTier[];
-  isReseller?: boolean;
   onClose: () => void;
   onOrder?: (item: CatalogItem) => void;
 }) {
@@ -106,7 +200,7 @@ export function CatalogLightbox({
         onClick={(e) => e.stopPropagation()}
       >
         <div
-          className="relative flex min-h-0 min-w-0 flex-1 items-center justify-center bg-muted"
+          className="relative flex min-w-0 shrink-0 items-center justify-center bg-muted md:min-h-0 md:flex-1 md:shrink"
           onTouchStart={(e) => (touchX.current = e.touches[0].clientX)}
           onTouchEnd={(e) => {
             if (touchX.current == null) return;
@@ -118,7 +212,7 @@ export function CatalogLightbox({
           <img
             src={catalogPhotoUrl(item.images[index])}
             alt={`${item.name} — foto ${index + 1} de ${total}`}
-            className="max-h-[55vh] w-full object-contain md:max-h-[85vh]"
+            className="max-h-[40vh] w-full object-contain md:max-h-[85vh]"
           />
           {total > 1 && (
             <>
@@ -148,22 +242,6 @@ export function CatalogLightbox({
           </div>
           {item.description && <p className="whitespace-pre-line text-sm text-ink-soft">{item.description}</p>}
 
-          {tiers && tiers.length > 0 ? (
-            <ResellerTable tiers={tiers} />
-          ) : (
-            !isReseller && (
-              <Link
-                to="/revendedor"
-                className="flex items-center gap-2 rounded-xl border border-line px-3 py-2 text-xs text-ink-soft transition hover:border-brand-400 hover:text-ink"
-              >
-                <BadgePercent className="h-4 w-4 shrink-0 text-brand-600" />
-                <span>
-                  É revendedor? <span className="font-semibold text-brand-700">Cadastre-se</span> e veja o preço por quantidade.
-                </span>
-              </Link>
-            )
-          )}
-
           {total > 1 && (
             <div className="grid grid-cols-4 gap-2">
               {item.images.map((p, i) => (
@@ -181,7 +259,9 @@ export function CatalogLightbox({
           )}
 
           <div className="mt-auto space-y-2 pt-2">
-            {onOrder && (
+            {item.price_from != null ? (
+              <AddPieceToCart item={item} />
+            ) : onOrder && (
               <button type="button" className="btn-primary w-full py-3" onClick={() => onOrder(item)}>
                 <ShoppingBag className="h-4 w-4" /> Quero esta peça
               </button>
@@ -205,7 +285,7 @@ export function CatalogLightbox({
 export function CatalogGallery({ onOrder }: { onOrder?: (item: CatalogItem) => void }) {
   const { data } = useAsync(() => listCatalog().catch(() => [] as CatalogItem[]), []);
   const [open, setOpen] = useState<CatalogItem | null>(null);
-  const { tiers, isReseller } = useResellerTiers();
+  const tiers = useQuantityTiers();
 
   const items = data?.filter((it) => it.images.length > 0) ?? [];
   if (items.length === 0) return null;
@@ -246,11 +326,7 @@ export function CatalogGallery({ onOrder }: { onOrder?: (item: CatalogItem) => v
             <div className="p-3 sm:p-4">
               <h3 className="line-clamp-2 text-sm font-semibold [overflow-wrap:anywhere] sm:text-base">{it.name}</h3>
               <p className="mt-0.5 text-xs font-medium text-brand-700 sm:text-sm">{priceLabel(it)}</p>
-              {lowestTier(tiers[it.id]) != null && (
-                <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-medium text-brand-700 ring-1 ring-inset ring-brand-200">
-                  <Layers className="h-3 w-3" /> Revenda desde {formatCurrency(lowestTier(tiers[it.id]))}
-                </p>
-              )}
+              {it.price_from != null && <TierBadge tiers={tiers[it.id]} />}
             </div>
           </button>
         ))}
@@ -259,8 +335,6 @@ export function CatalogGallery({ onOrder }: { onOrder?: (item: CatalogItem) => v
       {open && (
         <CatalogLightbox
           item={open}
-          tiers={tiers[open.id]}
-          isReseller={isReseller}
           onClose={() => setOpen(null)}
           onOrder={
             onOrder &&

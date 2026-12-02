@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { ArrowRight, Box } from 'lucide-react';
 import { useAsync } from '../hooks/useAsync';
-import { catalogPhotoUrl, listCatalog, type CatalogItem } from '../services/catalogService';
-import { CatalogLightbox, lowestTier, priceLabel, useResellerTiers } from './CatalogGallery';
 import { formatCurrency } from '../lib/format';
+import { catalogPhotoUrl, listCatalog, type CatalogItem } from '../services/catalogService';
+import { CatalogLightbox, lowestTier, priceLabel, useQuantityTiers } from './CatalogGallery';
 
 const CATALOG_PAGE = '/produtos/impressao-3d';
 
@@ -14,10 +14,9 @@ const CATALOG_PAGE = '/produtos/impressao-3d';
  * mostra a arte de Impressão 3D com link para a página.
  */
 export function HomeCatalogShowcase() {
-  const navigate = useNavigate();
   const { data, loading } = useAsync(() => listCatalog().catch(() => [] as CatalogItem[]), []);
   const [open, setOpen] = useState<CatalogItem | null>(null);
-  const { tiers, isReseller } = useResellerTiers();
+  const tiers = useQuantityTiers();
 
   const items = (data ?? []).filter((it) => it.images.length > 0);
   const shown = items.slice(0, 4);
@@ -73,27 +72,24 @@ export function HomeCatalogShowcase() {
             <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-3 pt-10 text-white">
               <span className="line-clamp-2 block text-sm font-semibold leading-tight [overflow-wrap:anywhere]">{it.name}</span>
               <span className="mt-0.5 block text-xs text-[#f0d58c]">
-                {lowestTier(tiers[it.id]) != null ? `Revenda desde ${formatCurrency(lowestTier(tiers[it.id]))}` : priceLabel(it)}
+                {priceLabel(it)}
               </span>
+              {it.price_from != null && lowestTier(tiers[it.id]) != null && (
+                <span className="block text-[11px] text-white/80">Em quantidade: até {formatCurrency(lowestTier(tiers[it.id]))}/un.</span>
+              )}
             </span>
           </button>
         ))}
       </div>
 
       <Link to={`${CATALOG_PAGE}#catalogo`} className="btn-outline-gold mt-4 w-full py-2.5">
-        {items.length > shown.length ? `Ver as ${items.length} peças do catálogo` : 'Ver catálogo e pedir'} <ArrowRight className="h-4 w-4" />
+        {items.length > shown.length ? `Ver as ${items.length} peças do catálogo` : 'Ver catálogo completo'} <ArrowRight className="h-4 w-4" />
       </Link>
 
       {open && (
         <CatalogLightbox
           item={open}
-          tiers={tiers[open.id]}
-          isReseller={isReseller}
           onClose={() => setOpen(null)}
-          onOrder={(it) => {
-            setOpen(null);
-            navigate(CATALOG_PAGE, { state: { catalogItem: it.name } });
-          }}
         />
       )}
     </section>

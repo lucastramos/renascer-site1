@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Check, Clock, Copy, CreditCard, FileUp, ShieldCheck } from 'lucide-react';
+import { Banknote, Check, Clock, Copy, CreditCard, FileUp, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { config } from '../lib/config';
 import { getErrorMessage } from '../lib/errors';
@@ -7,7 +7,7 @@ import { formatCurrency, formatDateTime, formatOrderCode } from '../lib/format';
 import { whatsappLink } from '../lib/whatsapp';
 import { submitPaymentProof } from '../services/ordersService';
 import { PROOF_ACCEPT, PROOF_MAX_MB, uploadProof, validateProofFile } from '../services/storageService';
-import type { Order } from '../types';
+import { paymentMethodLabel, paysOnDelivery, type Order } from '../types';
 import { PaymentBadge } from './PaymentBadge';
 import { ProofViewButton } from './ProofViewButton';
 import { Alert, Spinner } from './ui';
@@ -19,6 +19,7 @@ export function PaymentCard({ order, onChanged }: { order: Order; onChanged: () 
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [payByPix, setPayByPix] = useState(false);
 
   if (order.status === 'Cancelado') return null;
 
@@ -76,6 +77,31 @@ export function PaymentCard({ order, onChanged }: { order: Order; onChanged: () 
         </Alert>
         {order.payment_proof_path && (
           <ProofViewButton path={order.payment_proof_path} fileName={order.payment_proof_name} />
+        )}
+      </section>
+    );
+  }
+
+  // Cartão ou dinheiro: paga na retirada/entrega (pode trocar para Pix se quiser)
+  if (paysOnDelivery(order.payment_method) && order.payment_status === 'pendente' && !payByPix) {
+    const where = order.delivery_method === 'entrega' ? 'na entrega' : 'na retirada';
+    return (
+      <section className="card space-y-4">
+        {header}
+        <div className="rounded-xl bg-muted p-4">
+          <p className="text-sm text-ink-soft">Valor a pagar {where}</p>
+          <p className="text-2xl font-semibold">{formatCurrency(order.total)}</p>
+          <p className="mt-2 flex items-center gap-2 text-sm">
+            {order.payment_method === 'dinheiro' ? <Banknote className="h-4 w-4" /> : <CreditCard className="h-4 w-4" />}
+            {paymentMethodLabel(order.payment_method)}
+            {order.payment_method === 'dinheiro' && order.change_for != null && ` · troco para ${formatCurrency(order.change_for)}`}
+          </p>
+        </div>
+        <p className="text-sm text-ink-soft">Não precisa pagar agora. Vamos produzir seu pedido e você paga {where}.</p>
+        {config.pixKey && (
+          <button type="button" className="text-sm font-medium text-brand-700 hover:underline" onClick={() => setPayByPix(true)}>
+            Prefiro pagar agora por Pix
+          </button>
         )}
       </section>
     );

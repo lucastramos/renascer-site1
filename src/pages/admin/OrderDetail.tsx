@@ -19,7 +19,8 @@ import {
   updateOrderStatus,
   type PaymentReviewAction,
 } from '../../services/ordersService';
-import { ORDER_STATUSES, PRODUCTION_STATUSES, type Order, type OrderItem, type OrderStatus } from '../../types';
+import { OrderTotals } from '../../components/OrderTotals';
+import { ORDER_STATUSES, PRODUCTION_STATUSES, paymentMethodLabel, paysOnDelivery, type Order, type OrderItem, type OrderStatus } from '../../types';
 import NotFound from '../NotFound';
 
 function ItemPriceEditor({ item, onSaved }: { item: OrderItem; onSaved: () => void }) {
@@ -102,6 +103,25 @@ function PaymentReview({ order, onChanged }: { order: Order; onChanged: () => vo
         <span className="text-ink-soft">Valor</span>
         <span className="text-lg font-semibold">{formatCurrency(order.total)}</span>
       </div>
+      <div className="flex items-baseline justify-between text-sm">
+        <span className="text-ink-soft">Forma</span>
+        <span className="font-medium">{paymentMethodLabel(order.payment_method)}</span>
+      </div>
+      {order.payment_method === 'dinheiro' && order.change_for != null && (
+        <div className="flex items-baseline justify-between text-sm">
+          <span className="text-ink-soft">Troco para</span>
+          <span className="font-medium">
+            {formatCurrency(order.change_for)}
+            {!order.has_pending_quote && ` (levar ${formatCurrency(Number(order.change_for) - Number(order.total))})`}
+          </span>
+        </div>
+      )}
+      {paysOnDelivery(order.payment_method) && status === 'pendente' && (
+        <p className="text-sm text-ink-soft">
+          O cliente paga {order.delivery_method === 'entrega' ? 'na entrega' : 'na retirada'}. O pedido pode entrar em produção antes;
+          marque como pago quando receber.
+        </p>
+      )}
 
       {order.has_pending_quote && (
         <Alert variant="warning">Defina o valor dos itens sob orçamento para liberar o pagamento do cliente.</Alert>
@@ -159,7 +179,9 @@ function PaymentReview({ order, onChanged }: { order: Order; onChanged: () => vo
                   'aprovar',
                   order.payment_proof_path
                     ? undefined
-                    : 'O cliente não enviou comprovante. Confirmar que o pagamento foi recebido por outro meio?',
+                    : paysOnDelivery(order.payment_method)
+                      ? `Confirmar que recebeu ${formatCurrency(order.total)} (${paymentMethodLabel(order.payment_method).toLowerCase()})?`
+                      : 'O cliente não enviou comprovante. Confirmar que o pagamento foi recebido por outro meio?',
                 )
               }
             >
@@ -209,6 +231,8 @@ export default function AdminOrderDetail() {
 
   const { order, history } = data;
   const paid = order.payment_status === 'pago';
+  // Pix: só produz depois de confirmar. Cartão/dinheiro: paga na retirada/entrega.
+  const needsPayment = !paid && !paysOnDelivery(order.payment_method);
   const customerWa = whatsappLink(
     `Olá${order.profiles?.full_name ? `, ${order.profiles.full_name.split(' ')[0]}` : ''}! Sobre o seu pedido ${formatOrderCode(order.code)}: `,
     customerWhatsappNumber(order.profiles?.phone),
@@ -255,17 +279,7 @@ export default function AdminOrderDetail() {
                 )
               }
             />
-            <div className="flex items-baseline justify-between border-t border-line pt-4">
-              <span className="text-sm text-ink-soft">Total</span>
-              <span className="text-xl font-semibold">{formatCurrency(order.total)}</span>
-            </div>
-            {(order.reseller_order || Number(order.discount_percent ?? 0) > 0) && (
-              <p className="mt-2 text-sm font-medium text-green-700">
-                Pedido de revendedor: preços de revendedor já aplicados nos itens por m²
-                {Number(order.discount_percent ?? 0) > 0 && ` (desconto do cadastro: ${Number(order.discount_percent)}%)`}.
-                {order.has_pending_quote && ' Considere a condição de revendedor ao definir o valor do orçamento.'}
-              </p>
-            )}
+            <OrderTotals order={order} />
             {order.has_pending_quote && (
               <p className="mt-2 text-sm text-brand-700">Defina o valor dos itens sob orçamento para fechar o total.</p>
             )}
@@ -295,7 +309,7 @@ export default function AdminOrderDetail() {
               <label className="label" htmlFor="status">Status</label>
               <select id="status" className="input" value={status} onChange={(e) => setStatus(e.target.value as OrderStatus)}>
                 {ORDER_STATUSES.map((s) => {
-                  const locked = !paid && PRODUCTION_STATUSES.includes(s) && s !== order.status;
+                  const locked = needsPayment && PRODUCTION_STATUSES.includes(s) && s !== order.status;
                   return (
                     <option key={s} value={s} disabled={locked}>
                       {s}{locked ? ' — confirme o pagamento' : ''}
@@ -303,7 +317,7 @@ export default function AdminOrderDetail() {
                   );
                 })}
               </select>
-              {!paid && (
+              {needsPayment && (
                 <p className="mt-2 flex items-start gap-1.5 text-xs text-ink-soft">
                   <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                   "Em produção" e as etapas seguintes ficam liberadas depois que o pagamento for confirmado.

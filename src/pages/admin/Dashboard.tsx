@@ -11,7 +11,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { ArrowRight, CalendarDays, CircleDollarSign, FileCheck2, Receipt, ShoppingBag, Store, TriangleAlert } from 'lucide-react';
+import { ArrowRight, CalendarDays, CircleDollarSign, FileCheck2, Receipt, ShoppingBag, TriangleAlert } from 'lucide-react';
 import { StatusBadge } from '../../components/StatusBadge';
 import { Alert, ErrorState, LoadingState, PageHeader } from '../../components/ui';
 import { useAsync } from '../../hooks/useAsync';
@@ -19,7 +19,6 @@ import { addDays, endOfDay, parseInputDate, startOfDay, startOfMonth, toInputDat
 import { formatCurrency, formatNumber } from '../../lib/format';
 import { computeMetrics, fetchOrdersForMetrics, revenueBetween } from '../../services/metricsService';
 import { countProofsToReview } from '../../services/ordersService';
-import { countPendingResellers } from '../../services/resellerService';
 
 const GOLD = '#C29227';
 const BAR = '#C9962B';
@@ -63,8 +62,6 @@ export default function Dashboard() {
 
   // Comprovantes enviados pelos clientes que ainda não foram conferidos
   const proofs = useAsync(countProofsToReview, []);
-  // Revendedores aguardando aprovação (vazio se a migração 003 ainda não foi rodada)
-  const resellers = useAsync(countPendingResellers, []);
 
   // Métricas do período filtrado
   const range = useAsync(
@@ -96,20 +93,6 @@ export default function Dashboard() {
         </Link>
       )}
 
-      {!!resellers.data && resellers.data > 0 && (
-        <Link
-          to="/admin/clientes?aba=pendentes"
-          className="mb-6 flex items-center gap-3 rounded-2xl border border-orange-200 bg-orange-50 px-5 py-4 text-orange-800 transition hover:border-orange-300"
-        >
-          <Store className="h-5 w-5 shrink-0" />
-          <span className="flex-1 text-sm">
-            <strong>{resellers.data}</strong> pedido{resellers.data > 1 ? 's' : ''} de cadastro de revendedor aguardando aprovação
-          </span>
-          <span className="inline-flex items-center gap-1 text-sm font-semibold">
-            Ver <ArrowRight className="h-4 w-4" />
-          </span>
-        </Link>
-      )}
 
       {fixed.error ? (
         <ErrorState message={fixed.error} onRetry={fixed.reload} />

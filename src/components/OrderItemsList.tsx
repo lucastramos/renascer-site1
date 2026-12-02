@@ -28,6 +28,9 @@ export function OrderItemsList({
                 {item.unit_price != null && ` · ${formatCurrency(item.unit_price)}/m²`}
               </p>
             )}
+            {item.width_m == null && item.unit_price != null && (
+              <p className="text-sm text-ink-soft">Peça do catálogo · {formatCurrency(item.unit_price)} /un.</p>
+            )}
             {item.notes && <p className="text-sm text-ink-soft">Obs.: {item.notes}</p>}
             {item.file_path && <ArtDownloadButton path={item.file_path} fileName={item.file_name} />}
           </div>

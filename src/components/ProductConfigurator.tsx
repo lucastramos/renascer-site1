@@ -16,7 +16,7 @@ const MAX_DIMENSION_M = 100;
 export type PresetNotes = { text: string; nonce: number };
 
 export function ProductConfigurator({ product, presetNotes }: { product: Product; presetNotes?: PresetNotes | null }) {
-  const { session, priceTier } = useAuth();
+  const { session } = useAuth();
   const { addItem } = useCart();
   const navigate = useNavigate();
   const location = useLocation();
@@ -50,9 +50,8 @@ export function ProductConfigurator({ product, presetNotes }: { product: Product
   const validW = Number.isFinite(w) && w > 0 ? w : null;
   const validH = Number.isFinite(h) && h > 0 ? h : null;
   const area = calcArea(validW, validH);
-  const subtotal = calcSubtotal(product, validW, validH, Number.isInteger(qty) ? qty : 0, priceTier);
-  const myUnit = unitPrice(product, priceTier);
-  const discounted = priced && priceTier.reseller && myUnit != null && myUnit < Number(product.price_per_m2);
+  const subtotal = calcSubtotal(product, validW, validH, Number.isInteger(qty) ? qty : 0);
+  const myUnit = unitPrice(product);
 
   const handleFile = (f: File | null) => {
     setError(null);
@@ -118,17 +117,9 @@ export function ProductConfigurator({ product, presetNotes }: { product: Product
           {product.description && <p className="mt-1 text-sm text-ink-soft">{product.description}</p>}
         </div>
         <div className="shrink-0 text-right">
-          {discounted && (
-            <span className="block text-xs text-ink-faint line-through">{formatCurrency(product.price_per_m2)}/m²</span>
-          )}
           <span className="inline-block rounded-full bg-brand-50 px-3 py-1 text-sm font-medium text-brand-700">
             {priced ? `${formatCurrency(myUnit)}/m²` : 'Sob orçamento'}
           </span>
-          {discounted && (
-            <span className="mt-1 block text-[11px] font-semibold uppercase tracking-wide text-green-700">
-              Preço de revendedor
-            </span>
-          )}
         </div>
       </div>
 

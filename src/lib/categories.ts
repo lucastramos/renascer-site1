@@ -24,7 +24,7 @@ export const CATEGORIES: CategoryInfo[] = [
     slug: 'impressao-3d',
     category: 'impressao_3d',
     label: 'Impressão 3D',
-    tagline: 'Envie seu modelo e receba um orçamento.',
+    tagline: 'Escolha uma peça do catálogo e compre pelo site.',
   },
 ];
 

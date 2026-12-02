@@ -25,14 +25,14 @@ import {
   deleteCatalogItem,
   isMissingCatalogTable,
   listCatalog,
-  listResellerTiers,
+  listQuantityTiers,
   removeCatalogPhotos,
-  saveResellerTiers,
+  saveQuantityTiers,
   updateCatalogItem,
   uploadCatalogPhoto,
   validateCatalogPhoto,
   type CatalogItem,
-  type ResellerTier,
+  type QuantityTier,
 } from '../../services/catalogService';
 
 /** Foto na lista do formulário: já enviada (path) ou nova (file, ainda não enviada). */
@@ -40,14 +40,14 @@ type Photo = { key: string; path?: string; file?: File; preview: string };
 
 /** Linha da tabela de preço por quantidade (texto como digitado). */
 type TierRow = { key: string; qty: string; price: string };
-const toRow = (t: ResellerTier): TierRow => ({
+const toRow = (t: QuantityTier): TierRow => ({
   key: crypto.randomUUID(),
   qty: String(t.min_qty),
   price: String(t.unit_price).replace('.', ','),
 });
 
-/** Faixas de preço por quantidade para revendedores. */
-function ResellerTiersEditor({
+/** Faixas de preço por quantidade (valem para todos os clientes). */
+function QuantityTiersEditor({
   rows,
   setRows,
   available,
@@ -65,16 +65,16 @@ function ResellerTiersEditor({
     <div className="rounded-xl border border-line bg-muted/60 p-4">
       <div className="mb-1 flex items-center gap-2">
         <Layers className="h-4 w-4 text-brand-600" />
-        <p className="text-sm font-semibold">Preço por quantidade para revendedores</p>
+        <p className="text-sm font-semibold">Preço por quantidade</p>
         <span className="text-xs text-ink-faint">— opcional</span>
       </div>
       <p className="mb-3 text-xs text-ink-soft">
-        Só revendedores aprovados veem esta tabela. Clientes comuns veem apenas o campo "Valor".
+        Vale para todos os clientes: quem compra mais paga menos por unidade. Abaixo da primeira faixa vale o campo "Valor".
       </p>
 
       {!available ? (
         <Alert variant="warning">
-          Para usar o preço por quantidade, rode o arquivo <code>supabase/006_revendedor_catalogo.sql</code> no SQL Editor do Supabase.
+          Para usar o preço por quantidade, rode o arquivo <code>supabase/013_preco_por_quantidade.sql</code> no SQL Editor do Supabase.
         </Alert>
       ) : (
         <>
@@ -154,7 +154,7 @@ function CatalogForm({
   onSaved,
 }: {
   item: CatalogItem | null;
-  tiers: ResellerTier[];
+  tiers: QuantityTier[];
   tiersAvailable: boolean;
   nextOrder: number;
   onClose: () => void;
@@ -225,15 +225,15 @@ function CatalogForm({
     }
     if (photos.length === 0) return setError('Adicione pelo menos uma foto da peça.');
 
-    // Faixas de revendedor: ignora linhas totalmente vazias
-    const tiersToSave: ResellerTier[] = [];
+    // Faixas de quantidade: ignora linhas totalmente vazias
+    const tiersToSave: QuantityTier[] = [];
     for (const r of tierRows) {
       if (!r.qty.trim() && !r.price.trim()) continue;
       const q = Number(r.qty);
       const v = parseDecimal(r.price);
-      if (!Number.isInteger(q) || q < 1) return setError('Na tabela de revendedor, informe a quantidade mínima (1 ou mais).');
-      if (!Number.isFinite(v) || v < 0) return setError(`Na tabela de revendedor, informe o preço para ${q} unidades.`);
-      if (tiersToSave.some((t) => t.min_qty === q)) return setError(`A quantidade ${q} aparece duas vezes na tabela de revendedor.`);
+      if (!Number.isInteger(q) || q < 2) return setError('Na tabela de preço por quantidade, informe a quantidade mínima (2 ou mais).');
+      if (!Number.isFinite(v) || v < 0) return setError(`Na tabela de preço por quantidade, informe o preço para ${q} unidades.`);
+      if (tiersToSave.some((t) => t.min_qty === q)) return setError(`A quantidade ${q} aparece duas vezes na tabela de preço por quantidade.`);
       tiersToSave.push({ min_qty: q, unit_price: Math.round(v * 100) / 100 });
     }
     tiersToSave.sort((a, b) => a.min_qty - b.min_qty);
@@ -270,9 +270,8 @@ function CatalogForm({
       } else {
         itemId = await createCatalogItem({ ...input, sort_order: nextOrder });
       }
-      if (tiersAvailable) {
-        const before = JSON.stringify(tiers);
-        if (JSON.stringify(tiersToSave) !== before) await saveResellerTiers(itemId, tiersToSave);
+      if (tiersAvailable && JSON.stringify(tiersToSave) !== JSON.stringify(tiers)) {
+        await saveQuantityTiers(itemId, tiersToSave);
       }
       onSaved();
     } catch (err) {
@@ -364,7 +363,8 @@ function CatalogForm({
           onChange={(e) => setDescription(e.target.value)}
         />
       </div>
-      <ResellerTiersEditor rows={tierRows} setRows={setTierRows} available={tiersAvailable} disabled={busy} />
+
+      <QuantityTiersEditor rows={tierRows} setRows={setTierRows} available={tiersAvailable} disabled={busy} />
 
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" className="h-4 w-4 accent-brand-500" checked={active} onChange={(e) => setActive(e.target.checked)} />
@@ -386,8 +386,8 @@ function CatalogForm({
 
 export default function AdminCatalog() {
   const [items, setItems] = useState<CatalogItem[] | null>(null);
-  // null = tabela de faixas ainda não criada (falta o 006)
-  const [tiers, setTiers] = useState<Record<string, ResellerTier[]> | null>({});
+  // null = não foi possível ler as faixas de quantidade
+  const [tiers, setTiers] = useState<Record<string, QuantityTier[]> | null>({});
   const [error, setError] = useState<unknown>(null);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<CatalogItem | 'new' | null>(null);
@@ -399,7 +399,7 @@ export default function AdminCatalog() {
     try {
       const [list, tierMap] = await Promise.all([
         listCatalog({ includeInactive: true }),
-        listResellerTiers().catch(() => null),
+        listQuantityTiers().catch(() => null),
       ]);
       setItems(list);
       setTiers(tierMap);
@@ -525,7 +525,7 @@ export default function AdminCatalog() {
                     {tiers?.[it.id]?.length ? (
                       <p className="mt-1 inline-flex items-center gap-1 text-xs text-ink-soft">
                         <Layers className="h-3.5 w-3.5 text-brand-600" />
-                        Revenda: {tiers[it.id].map((t) => `${t.min_qty}+ un. ${formatCurrency(t.unit_price)}`).join(' · ')}
+                        {tiers[it.id].map((t) => `${t.min_qty}+ un. ${formatCurrency(t.unit_price)}`).join(' · ')}
                       </p>
                     ) : null}
                     {it.description && <p className="mt-2 line-clamp-2 text-xs text-ink-soft">{it.description}</p>}

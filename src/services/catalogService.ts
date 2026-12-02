@@ -105,22 +105,23 @@ export async function removeCatalogPhotos(paths: string[]) {
 }
 
 // ---------------------------------------------------------------------
-// Preço por quantidade para revendedores (supabase/006_revendedor_catalogo.sql)
-// Só o proprietário e revendedores aprovados conseguem ler.
+// Preço por quantidade (qualquer cliente): "a partir de N un. → R$ X cada".
+// As faixas ficam na tabela catalog_reseller_prices (nome antigo, de quando
+// era só para revendedor — ver supabase/013_preco_por_quantidade.sql).
 // ---------------------------------------------------------------------
-export interface ResellerTier {
+export interface QuantityTier {
   min_qty: number;
   unit_price: number;
 }
 
-/** Faixas por peça (id → faixas em ordem de quantidade). Vazio para quem não pode ver. */
-export async function listResellerTiers(): Promise<Record<string, ResellerTier[]>> {
+/** Faixas por peça (id → faixas em ordem de quantidade). */
+export async function listQuantityTiers(): Promise<Record<string, QuantityTier[]>> {
   const { data, error } = await supabase
     .from('catalog_reseller_prices')
     .select('item_id, min_qty, unit_price')
     .order('min_qty', { ascending: true });
   if (error) throw error;
-  const map: Record<string, ResellerTier[]> = {};
+  const map: Record<string, QuantityTier[]> = {};
   for (const r of (data ?? []) as { item_id: string; min_qty: number; unit_price: number }[]) {
     (map[r.item_id] ??= []).push({ min_qty: Number(r.min_qty), unit_price: Number(r.unit_price) });
   }
@@ -128,7 +129,7 @@ export async function listResellerTiers(): Promise<Record<string, ResellerTier[]
 }
 
 /** Substitui todas as faixas de uma peça. */
-export async function saveResellerTiers(itemId: string, tiers: ResellerTier[]) {
+export async function saveQuantityTiers(itemId: string, tiers: QuantityTier[]) {
   const del = await supabase.from('catalog_reseller_prices').delete().eq('item_id', itemId);
   if (del.error) throw del.error;
   if (tiers.length === 0) return;

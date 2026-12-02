@@ -1,6 +1,6 @@
 import { endOfDay, parseInputDate, startOfDay } from '../lib/dates';
 import { supabase } from '../lib/supabase';
-import type { CartItem, DeliveryMethod, Order, OrderStatus, PaymentStatus, StatusHistoryEntry } from '../types';
+import type { CartItem, DeliveryMethod, Order, OrderStatus, PaymentMethod, PaymentStatus, StatusHistoryEntry } from '../types';
 
 const FULL_SELECT = '*, order_items(*), profiles(full_name, email, phone)';
 const LIST_SELECT =
@@ -11,6 +11,10 @@ export interface CreateOrderInput {
   deliveryAddress: string;
   notes: string;
   items: CartItem[];
+  coupon?: string | null;
+  paymentMethod?: PaymentMethod;
+  /** Troco para (só dinheiro). */
+  changeFor?: number | null;
 }
 
 /** Cria o pedido via RPC: o banco valida os itens e calcula os preços. */
@@ -20,7 +24,8 @@ export async function createOrder(input: CreateOrderInput): Promise<string> {
     p_delivery_address: input.deliveryAddress,
     p_notes: input.notes,
     p_items: input.items.map((i) => ({
-      product_id: i.product.id,
+      ...(i.catalog ? { catalog_item_id: i.catalog.id } : {}),
+      product_id: i.product?.id ?? null,
       width_m: i.width_m,
       height_m: i.height_m,
       quantity: i.quantity,
@@ -28,6 +33,11 @@ export async function createOrder(input: CreateOrderInput): Promise<string> {
       file_path: i.file_path,
       file_name: i.file_name,
     })),
+    // Só envia os campos novos quando usados: assim o pedido simples (Pix, sem
+    // cupom) continua funcionando mesmo antes de rodar os SQL 008 e 009.
+    ...(input.coupon ? { p_coupon: input.coupon } : {}),
+    ...(input.paymentMethod && input.paymentMethod !== 'pix' ? { p_payment_method: input.paymentMethod } : {}),
+    ...(input.paymentMethod === 'dinheiro' && input.changeFor != null ? { p_change_for: input.changeFor } : {}),
   });
   if (error) throw error;
   return data as string;
