@@ -8,6 +8,8 @@ import { whatsappLink } from '../lib/whatsapp';
 import { submitPaymentProof } from '../services/ordersService';
 import { PROOF_ACCEPT, PROOF_MAX_MB, uploadProof, validateProofFile } from '../services/storageService';
 import { paymentMethodLabel, paysOnDelivery, type Order } from '../types';
+import { paymentsEnabled } from '../services/paymentService';
+import { OnlinePayment } from './OnlinePayment';
 import { PaymentBadge } from './PaymentBadge';
 import { ProofViewButton } from './ProofViewButton';
 import { Alert, Spinner } from './ui';
@@ -28,7 +30,7 @@ export function PaymentCard({ order, onChanged }: { order: Order; onChanged: () 
       <h2 className="flex items-center gap-2 font-semibold">
         <CreditCard className="h-5 w-5 text-brand-600" /> Pagamento
       </h2>
-      <PaymentBadge status={order.payment_status} method={order.payment_method} />
+      <PaymentBadge status={order.payment_status} method={order.payment_method} online={order.online_payment} />
     </div>
   );
 
@@ -83,7 +85,7 @@ export function PaymentCard({ order, onChanged }: { order: Order; onChanged: () 
   }
 
   // Cartão ou dinheiro: paga na retirada/entrega (pode trocar para Pix se quiser)
-  if (paysOnDelivery(order.payment_method) && order.payment_status === 'pendente' && !payByPix) {
+  if (paysOnDelivery(order.payment_method, order.online_payment) && order.payment_status === 'pendente' && !payByPix) {
     const where = order.delivery_method === 'entrega' ? 'na entrega' : 'na retirada';
     return (
       <section className="card space-y-4">
@@ -107,7 +109,17 @@ export function PaymentCard({ order, onChanged }: { order: Order; onChanged: () 
     );
   }
 
-  // pendente ou recusado → mostrar PIX e formulário de envio
+  // Pagamento pelo site (Mercado Pago): Pix, crédito ou débito
+  if (paymentsEnabled) {
+    return (
+      <section className="card">
+        {header}
+        <OnlinePayment order={order} onChanged={onChanged} />
+      </section>
+    );
+  }
+
+  // Sem Mercado Pago configurado: Pix pela chave + envio do comprovante
   const copyPix = async () => {
     try {
       await navigator.clipboard.writeText(config.pixKey);

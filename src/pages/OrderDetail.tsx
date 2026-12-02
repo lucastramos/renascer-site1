@@ -13,6 +13,7 @@ import { formatCurrency, formatDateTime, formatOrderCode } from '../lib/format';
 import { buildOrderSummary, whatsappLink } from '../lib/whatsapp';
 import { cancelMyOrder, getOrder, getOrderHistory } from '../services/ordersService';
 import { paymentMethodLabel } from '../types';
+import { paymentsEnabled } from '../services/paymentService';
 import NotFound from './NotFound';
 
 export default function OrderDetail() {
@@ -67,7 +68,9 @@ export default function OrderDetail() {
             <p className="mt-1">
               {order.has_pending_quote
                 ? 'Vamos calcular os itens sob orçamento e liberar o pagamento aqui nesta página.'
-                : 'Faça o pagamento e envie o comprovante logo abaixo para o pedido entrar em produção.'}
+                : paymentsEnabled
+                  ? 'Pague logo abaixo, com Pix ou cartão. Assim que o pagamento for aprovado, o pedido entra em produção.'
+                  : 'Faça o pagamento e envie o comprovante logo abaixo para o pedido entrar em produção.'}
             </p>
           </Alert>
         </div>

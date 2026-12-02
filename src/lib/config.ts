@@ -10,4 +10,6 @@ export const config = {
   pixKey: env.VITE_PIX_KEY?.trim() || '',
   /** Nome do recebedor, para o cliente conferir no app do banco. */
   pixName: env.VITE_PIX_NAME?.trim() || '',
+  /** Public Key do Mercado Pago: com ela o cliente paga Pix/cartão no site. */
+  mpPublicKey: env.VITE_MP_PUBLIC_KEY?.trim() || '',
 };

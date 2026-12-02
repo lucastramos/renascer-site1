@@ -10,6 +10,7 @@ import { itemName, itemSubtotal } from '../lib/pricing';
 import { addressToText, listAddresses, type Address } from '../services/addressesService';
 import { checkCoupon, clearSavedCoupon, getSavedCoupon, normalizeCode } from '../services/couponsService';
 import { createOrder } from '../services/ordersService';
+import { paymentsEnabled } from '../services/paymentService';
 import type { DeliveryMethod, PaymentMethod } from '../types';
 
 const OPTIONS: { value: DeliveryMethod; label: string; description: string; icon: typeof Store }[] = [
@@ -125,7 +126,7 @@ export default function Checkout() {
       return;
     }
     let change: number | null = null;
-    if (payment === 'dinheiro' && changeFor.trim()) {
+    if (!paymentsEnabled && payment === 'dinheiro' && changeFor.trim()) {
       change = parseDecimal(changeFor);
       if (!Number.isFinite(change) || change <= 0) {
         setError('Informe um valor válido para o troco (ou deixe em branco).');
@@ -145,7 +146,8 @@ export default function Checkout() {
         notes,
         items,
         coupon: coupon?.code ?? null,
-        paymentMethod: payment,
+        // Pagamento online: a forma real (Pix/cartão) é gravada quando o cliente paga
+        paymentMethod: paymentsEnabled ? 'pix' : payment,
         changeFor: change,
       });
       clear();
@@ -249,6 +251,27 @@ export default function Checkout() {
             )}
           </fieldset>
 
+          {paymentsEnabled ? (
+            <section className="card space-y-3">
+              <h2 className="font-semibold">Pagamento</h2>
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { label: 'Pix', icon: QrCode },
+                  { label: 'Cartão de crédito', icon: CreditCard },
+                  { label: 'Cartão de débito', icon: CreditCard },
+                ].map((o) => (
+                  <span key={o.label} className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-sm font-medium">
+                    <o.icon className="h-4 w-4 text-brand-700" /> {o.label}
+                  </span>
+                ))}
+              </div>
+              <p className="text-sm text-ink-soft">
+                {hasQuote
+                  ? 'Depois que definirmos o valor dos itens sob orçamento, você paga pelo site na página do pedido.'
+                  : 'Ao confirmar, você vai para a página do pedido e paga ali mesmo, pelo site (Mercado Pago). A produção começa assim que o pagamento for aprovado.'}
+              </p>
+            </section>
+          ) : (
           <fieldset className="card space-y-4">
             <legend className="sr-only">Forma de pagamento</legend>
             <h2 className="font-semibold">Como você quer pagar?</h2>
@@ -300,6 +323,7 @@ export default function Checkout() {
               </div>
             )}
           </fieldset>
+          )}
 
           <div className="card">
             <label className="label" htmlFor="notes">
@@ -405,7 +429,7 @@ export default function Checkout() {
           {error && <Alert variant="error">{error}</Alert>}
           <button type="submit" className="btn-primary w-full py-3" disabled={submitting}>
             {submitting && <Spinner />}
-            {submitting ? 'Enviando pedido...' : 'Confirmar pedido'}
+            {submitting ? 'Enviando pedido...' : paymentsEnabled && !hasQuote ? 'Confirmar e ir para o pagamento' : 'Confirmar pedido'}
           </button>
         </aside>
       </form>

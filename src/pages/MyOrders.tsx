@@ -55,7 +55,7 @@ export default function MyOrders() {
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold">Pedido {formatOrderCode(o.code)}</span>
                       <StatusBadge status={o.status} />
-                      {o.status !== 'Cancelado' && <PaymentBadge status={o.payment_status} method={o.payment_method} short />}
+                      {o.status !== 'Cancelado' && <PaymentBadge status={o.payment_status} method={o.payment_method} online={o.online_payment} short />}
                     </div>
                     <p className="mt-1 truncate text-sm text-ink-soft">
                       {formatDate(o.created_at)} · {itemsCount} {itemsCount === 1 ? 'item' : 'itens'} ·{' '}

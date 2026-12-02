@@ -3,17 +3,20 @@ import { ArrowRight, Calculator, CreditCard, FileUp, MessageCircle, PackageCheck
 import { HomeCatalogShowcase } from '../components/HomeCatalogShowcase';
 import { ProductIndex } from '../components/ProductIndex';
 import { whatsappLink } from '../lib/whatsapp';
+import { paymentsEnabled } from '../services/paymentService';
 
 const STEPS = [
   { icon: Ruler, title: 'Escolha e configure', text: 'Selecione o produto e informe medidas e quantidade. O preço aparece na hora.' },
   { icon: FileUp, title: 'Envie sua arte', text: 'Anexe o arquivo em PDF, PNG, JPG ou STL direto no pedido.' },
-  { icon: CreditCard, title: 'Pague via PIX', text: 'Envie o comprovante pelo site. Conferimos e liberamos a produção.' },
+  paymentsEnabled
+    ? { icon: CreditCard, title: 'Pague pelo site', text: 'Pix, cartão de crédito ou débito. Aprovou, entra em produção.' }
+    : { icon: CreditCard, title: 'Pague via PIX', text: 'Envie o comprovante pelo site. Conferimos e liberamos a produção.' },
   { icon: PackageCheck, title: 'Receba ou retire', text: 'Acompanhe cada etapa em "Meus Pedidos" e escolha entrega ou retirada.' },
 ];
 
 const HIGHLIGHTS = [
   { icon: Calculator, text: 'Preço na hora para banners e adesivos' },
-  { icon: ShieldCheck, text: 'Pagamento via PIX com comprovante' },
+  { icon: ShieldCheck, text: paymentsEnabled ? 'Pagamento seguro: Pix ou cartão' : 'Pagamento via PIX com comprovante' },
   { icon: Truck, text: 'Entrega ou retirada no local' },
 ];
 

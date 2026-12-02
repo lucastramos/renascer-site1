@@ -10,6 +10,7 @@ interface ImportMetaEnv {
   readonly VITE_CONTACT_HOURS?: string;
   readonly VITE_PIX_KEY?: string;
   readonly VITE_PIX_NAME?: string;
+  readonly VITE_MP_PUBLIC_KEY?: string;
 }
 
 interface ImportMeta {

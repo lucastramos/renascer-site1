@@ -23,6 +23,17 @@ import { OrderTotals } from '../../components/OrderTotals';
 import { ORDER_STATUSES, PRODUCTION_STATUSES, paymentMethodLabel, paysOnDelivery, type Order, type OrderItem, type OrderStatus } from '../../types';
 import NotFound from '../NotFound';
 
+const MP_STATUS_LABEL: Record<string, string> = {
+  approved: 'aprovado',
+  pending: 'aguardando pagamento',
+  in_process: 'em análise',
+  authorized: 'autorizado',
+  rejected: 'recusado',
+  cancelled: 'cancelado',
+  refunded: 'estornado',
+  charged_back: 'contestado',
+};
+
 function ItemPriceEditor({ item, onSaved }: { item: OrderItem; onSaved: () => void }) {
   const [value, setValue] = useState(item.subtotal != null ? Number(item.subtotal).toFixed(2).replace('.', ',') : '');
   const [saving, setSaving] = useState(false);
@@ -105,8 +116,20 @@ function PaymentReview({ order, onChanged }: { order: Order; onChanged: () => vo
       </div>
       <div className="flex items-baseline justify-between text-sm">
         <span className="text-ink-soft">Forma</span>
-        <span className="font-medium">{paymentMethodLabel(order.payment_method)}</span>
+        <span className="font-medium">
+          {paymentMethodLabel(order.payment_method)}
+          {order.online_payment && order.payment_reference && <span className="font-normal text-ink-soft"> · pelo site</span>}
+        </span>
       </div>
+      {order.online_payment && order.payment_reference && (
+        <div className="flex items-baseline justify-between gap-3 text-sm">
+          <span className="text-ink-soft">Mercado Pago</span>
+          <span className="text-right font-medium">
+            nº {order.payment_reference}
+            {order.mp_status && <span className="font-normal text-ink-soft"> · {MP_STATUS_LABEL[order.mp_status] ?? order.mp_status}</span>}
+          </span>
+        </div>
+      )}
       {order.payment_method === 'dinheiro' && order.change_for != null && (
         <div className="flex items-baseline justify-between text-sm">
           <span className="text-ink-soft">Troco para</span>
@@ -116,7 +139,7 @@ function PaymentReview({ order, onChanged }: { order: Order; onChanged: () => vo
           </span>
         </div>
       )}
-      {paysOnDelivery(order.payment_method) && status === 'pendente' && (
+      {paysOnDelivery(order.payment_method, order.online_payment) && status === 'pendente' && (
         <p className="text-sm text-ink-soft">
           O cliente paga {order.delivery_method === 'entrega' ? 'na entrega' : 'na retirada'}. O pedido pode entrar em produção antes;
           marque como pago quando receber.
@@ -179,7 +202,7 @@ function PaymentReview({ order, onChanged }: { order: Order; onChanged: () => vo
                   'aprovar',
                   order.payment_proof_path
                     ? undefined
-                    : paysOnDelivery(order.payment_method)
+                    : paysOnDelivery(order.payment_method, order.online_payment)
                       ? `Confirmar que recebeu ${formatCurrency(order.total)} (${paymentMethodLabel(order.payment_method).toLowerCase()})?`
                       : 'O cliente não enviou comprovante. Confirmar que o pagamento foi recebido por outro meio?',
                 )
@@ -232,7 +255,7 @@ export default function AdminOrderDetail() {
   const { order, history } = data;
   const paid = order.payment_status === 'pago';
   // Pix: só produz depois de confirmar. Cartão/dinheiro: paga na retirada/entrega.
-  const needsPayment = !paid && !paysOnDelivery(order.payment_method);
+  const needsPayment = !paid && !paysOnDelivery(order.payment_method, order.online_payment);
   const customerWa = whatsappLink(
     `Olá${order.profiles?.full_name ? `, ${order.profiles.full_name.split(' ')[0]}` : ''}! Sobre o seu pedido ${formatOrderCode(order.code)}: `,
     customerWhatsappNumber(order.profiles?.phone),

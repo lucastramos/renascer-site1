@@ -34,8 +34,8 @@ export const PAYMENT_METHOD_LABEL: Record<PaymentMethod, string> = {
 export const paymentMethodLabel = (m: string | null | undefined) =>
   PAYMENT_METHOD_LABEL[(m ?? 'pix') as PaymentMethod] ?? m ?? 'Pix';
 
-/** Cartão/dinheiro: pago na retirada ou na entrega. */
-export const paysOnDelivery = (m: string | null | undefined) => !!m && m !== 'pix';
+/** Cartão/dinheiro pago na retirada ou na entrega (só pedidos antigos; hoje tudo é pago pelo site). */
+export const paysOnDelivery = (m: string | null | undefined, online?: boolean | null) => !online && !!m && m !== 'pix';
 
 export const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = {
   pendente: 'Aguardando pagamento',
@@ -96,6 +96,16 @@ export interface Order {
   payment_method: PaymentMethod | null;
   /** Troco para (só dinheiro). */
   change_for?: number | null;
+  /** Pago (ou a pagar) pelo site, no Mercado Pago (supabase/016_mercado_pago.sql). */
+  online_payment?: boolean;
+  /** Nº do pagamento no Mercado Pago. */
+  payment_reference?: string | null;
+  mp_status?: string | null;
+  mp_status_detail?: string | null;
+  /** Pix gerado e ainda não pago. */
+  pix_qr_code?: string | null;
+  pix_qr_base64?: string | null;
+  pix_expires_at?: string | null;
   payment_proof_path: string | null;
   payment_proof_name: string | null;
   payment_proof_uploaded_at: string | null;

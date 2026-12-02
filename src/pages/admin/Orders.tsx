@@ -134,7 +134,7 @@ export default function AdminOrders() {
                       {formatCurrency(o.total)}
                       {o.has_pending_quote && <span className="block text-xs font-normal text-brand-700">+ orçamento</span>}
                     </td>
-                    <td className="td"><PaymentBadge status={o.payment_status} method={o.payment_method} short /></td>
+                    <td className="td"><PaymentBadge status={o.payment_status} method={o.payment_method} online={o.online_payment} short /></td>
                     <td className="td"><StatusBadge status={o.status} /></td>
                   </tr>
                 ))}
@@ -150,7 +150,7 @@ export default function AdminOrders() {
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold">{formatOrderCode(o.code)}</span>
                     <div className="flex flex-wrap justify-end gap-1.5">
-                      <PaymentBadge status={o.payment_status} method={o.payment_method} short />
+                      <PaymentBadge status={o.payment_status} method={o.payment_method} online={o.online_payment} short />
                       <StatusBadge status={o.status} />
                     </div>
                   </div>

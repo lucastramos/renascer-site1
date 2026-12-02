@@ -16,9 +16,9 @@ const SHORT_LABEL: Record<PaymentStatus, string> = {
   reembolsado: 'Reembolsado',
 };
 
-export function PaymentBadge({ status, short = false, method }: { status: PaymentStatus; short?: boolean; method?: string | null }) {
+export function PaymentBadge({ status, short = false, method, online }: { status: PaymentStatus; short?: boolean; method?: string | null; online?: boolean | null }) {
   // Cartão/dinheiro ainda não pago: será pago na retirada/entrega
-  if (status === 'pendente' && paysOnDelivery(method)) {
+  if (status === 'pendente' && paysOnDelivery(method, online)) {
     return (
       <span className="inline-flex items-center whitespace-nowrap rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800 ring-1 ring-inset ring-amber-200">
         {short ? 'Paga na entrega' : 'Pagamento na retirada/entrega'}

@@ -141,6 +141,37 @@ e `src/services/paymentService.ts` descreve como integrar um provedor via Supaba
 Fluxo: o cliente paga via PIX e envia o comprovante na página do pedido → o proprietário confere no painel
 (Confirmar / Recusar) → só então o pedido pode ir para "Em produção". A trava também é aplicada no banco.
 
+## Pagamento pelo site: Mercado Pago (Pix, crédito e débito)
+
+Quando o Mercado Pago está configurado, o cliente paga na página do pedido, sem sair do site:
+cartão de crédito (até 12x), cartão de débito ou Pix (QR Code e copia e cola). O pagamento aprovado
+marca o pedido como **pago** sozinho, e aí ele pode ir para "Em produção". Não há mais pagamento na entrega.
+Sem a configuração, o site continua com o Pix manual e o envio do comprovante.
+
+Como funciona por dentro:
+- o formulário do cartão é do Mercado Pago (o número do cartão não passa pelo site);
+- `api/mp-pagar.ts` (Vercel) cria a cobrança com a chave secreta, sempre com o total do pedido no banco;
+- `api/mp-webhook.ts` recebe o aviso do Mercado Pago (Pix pago, estorno), confere o pagamento na API
+  e atualiza o pedido. O navegador não consegue marcar um pedido como pago.
+
+Configuração (uma vez):
+1. Rode `supabase/016_mercado_pago.sql` no SQL Editor do Supabase.
+2. No Mercado Pago: **Suas integrações → Criar aplicação** (tipo "Pagamentos online", produto
+   "Checkout Transparente"/"Checkout Bricks"). Em **Credenciais de produção** copie a *Public Key* e o *Access Token*.
+   Para testar antes, use as **credenciais de teste** e os cartões de teste do Mercado Pago.
+3. Em **Webhooks** da aplicação, cadastre `https://SEU-DOMINIO/api/mp-webhook` com o evento **Pagamentos**
+   e copie a **assinatura secreta**.
+4. Na Vercel → **Settings → Environment Variables** adicione:
+   - `VITE_MP_PUBLIC_KEY` — Public Key
+   - `MP_ACCESS_TOKEN` — Access Token (secreto)
+   - `MP_WEBHOOK_SECRET` — assinatura secreta do webhook
+   - `SUPABASE_SERVICE_ROLE_KEY` — Supabase → Project Settings → API → `service_role` (secreta)
+   - `SITE_URL` — opcional, ex.: `https://www.seusite.com.br`
+5. Faça um novo deploy (Deployments → Redeploy) para o site pegar as variáveis.
+
+> As funções em `/api` só rodam na Vercel (ou com `vercel dev`); no `npm run dev` o formulário aparece,
+> mas o pagamento não é enviado.
+
 ## Visual da marca
 
 Tema preto e dourado. As artes dos serviços ficam em `public/servicos/` — para trocar por versões em alta
