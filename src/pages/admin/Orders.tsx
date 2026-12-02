@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ClipboardList, Search } from 'lucide-react';
+import { ClipboardList, Search, SlidersHorizontal } from 'lucide-react';
 import { PaymentBadge } from '../../components/PaymentBadge';
 import { StatusBadge } from '../../components/StatusBadge';
 import { EmptyState, ErrorState, LoadingState, PageHeader } from '../../components/ui';
@@ -17,6 +17,7 @@ export default function AdminOrders() {
   const from = params.get('de') ?? '';
   const to = params.get('ate') ?? '';
   const [search, setSearch] = useState('');
+  const [showFilters, setShowFilters] = useState(false);
 
   const setFilter = (key: string, value: string) => {
     const next = new URLSearchParams(params);
@@ -41,17 +42,29 @@ export default function AdminOrders() {
     );
   }, [data, search]);
 
+  const activeFilters = [status, payment, from, to].filter(Boolean).length;
+
   return (
     <div className="mx-auto max-w-6xl">
       <PageHeader title="Pedidos" subtitle="Gerencie status, pagamentos, valores e arquivos dos pedidos." />
 
       <div className="card mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_180px_190px_150px_150px]">
+        {/* Celular: filtros escondidos atrás de um botão para a lista aparecer logo */}
         <div className="relative sm:col-span-2 lg:col-span-1">
           <label className="label" htmlFor="search">Buscar</label>
           <Search className="pointer-events-none absolute bottom-3 left-3 h-4 w-4 text-ink-faint" />
           <input id="search" className="input pl-9" placeholder="Nº do pedido, cliente ou e-mail" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
-        <div>
+        <button
+          type="button"
+          className="btn-secondary w-full sm:hidden"
+          onClick={() => setShowFilters((v) => !v)}
+          aria-expanded={showFilters}
+        >
+          <SlidersHorizontal className="h-4 w-4" />
+          {showFilters ? 'Esconder filtros' : `Filtros${activeFilters ? ` (${activeFilters})` : ''}`}
+        </button>
+        <div className={showFilters ? '' : 'hidden sm:block'}>
           <label className="label" htmlFor="status">Status</label>
           <select id="status" className="input" value={status} onChange={(e) => setFilter('status', e.target.value)}>
             <option value="">Todos</option>
@@ -60,7 +73,7 @@ export default function AdminOrders() {
             ))}
           </select>
         </div>
-        <div>
+        <div className={showFilters ? '' : 'hidden sm:block'}>
           <label className="label" htmlFor="payment">Pagamento</label>
           <select id="payment" className="input" value={payment} onChange={(e) => setFilter('pagamento', e.target.value)}>
             <option value="">Todos</option>
@@ -69,11 +82,11 @@ export default function AdminOrders() {
             ))}
           </select>
         </div>
-        <div>
+        <div className={showFilters ? '' : 'hidden sm:block'}>
           <label className="label" htmlFor="from">De</label>
           <input id="from" type="date" className="input" value={from} onChange={(e) => setFilter('de', e.target.value)} />
         </div>
-        <div>
+        <div className={showFilters ? '' : 'hidden sm:block'}>
           <label className="label" htmlFor="to">Até</label>
           <input id="to" type="date" className="input" value={to} onChange={(e) => setFilter('ate', e.target.value)} />
         </div>
@@ -121,7 +134,7 @@ export default function AdminOrders() {
                       {formatCurrency(o.total)}
                       {o.has_pending_quote && <span className="block text-xs font-normal text-brand-700">+ orçamento</span>}
                     </td>
-                    <td className="td"><PaymentBadge status={o.payment_status} short /></td>
+                    <td className="td"><PaymentBadge status={o.payment_status} method={o.payment_method} short /></td>
                     <td className="td"><StatusBadge status={o.status} /></td>
                   </tr>
                 ))}
@@ -137,7 +150,7 @@ export default function AdminOrders() {
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold">{formatOrderCode(o.code)}</span>
                     <div className="flex flex-wrap justify-end gap-1.5">
-                      <PaymentBadge status={o.payment_status} short />
+                      <PaymentBadge status={o.payment_status} method={o.payment_method} short />
                       <StatusBadge status={o.status} />
                     </div>
                   </div>

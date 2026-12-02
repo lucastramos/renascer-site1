@@ -162,7 +162,7 @@ function PriceEditor({ product, onSaved }: { product: Product; onSaved: () => vo
         </span>
         <button
           type="button"
-          className={`btn px-3 py-2 ${changed ? 'bg-green-600 text-white hover:bg-green-700' : 'border border-line text-ink-faint'}`}
+          className={`btn h-[42px] px-3 py-2 ${changed ? 'bg-green-600 text-white hover:bg-green-700' : 'border border-line text-ink-faint'}`}
           disabled={!changed || saving}
           onClick={save}
           title="Salvar preço"
@@ -229,7 +229,43 @@ export default function AdminProducts() {
       ) : !data || data.length === 0 ? (
         <EmptyState title="Nenhum produto cadastrado" description="Cadastre o primeiro produto para começar a receber pedidos." />
       ) : (
-        <div className="card overflow-x-auto p-0">
+        <>
+        {/* Celular: um cartão por produto */}
+        <div className="space-y-3 md:hidden">
+          {data.map((p) => (
+            <article key={p.id} className="card space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-semibold">{p.name}</p>
+                  <p className="text-xs text-ink-soft">{CATEGORY_LABEL[p.category]}</p>
+                </div>
+                <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${p.active ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-ink-soft'}`}>
+                  {p.active ? 'Ativo' : 'Inativo'}
+                </span>
+              </div>
+              {p.pricing_type === 'm2' ? (
+                <PriceEditor
+                  key={`m-${p.id}-${p.price_per_m2}`}
+                  product={p}
+                  onSaved={reload}
+                />
+              ) : (
+                <p className="text-sm text-ink-soft">Sob orçamento</p>
+              )}
+              <div className="grid grid-cols-2 gap-2 border-t border-line pt-3">
+                <button type="button" className="btn-secondary" onClick={() => { setEditing(p); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
+                  <Pencil className="h-4 w-4" /> Editar
+                </button>
+                <button type="button" className="btn-secondary" onClick={() => toggleActive(p)}>
+                  <Power className="h-4 w-4" /> {p.active ? 'Desativar' : 'Ativar'}
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+
+        {/* Computador: tabela */}
+        <div className="card hidden overflow-x-auto p-0 md:block">
           <table className="w-full min-w-[760px]">
             <thead className="border-b border-line bg-muted">
               <tr>
@@ -278,6 +314,7 @@ export default function AdminProducts() {
             </tbody>
           </table>
         </div>
+        </>
       )}
 
     </div>

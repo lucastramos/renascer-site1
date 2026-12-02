@@ -11,6 +11,7 @@ export interface CreateOrderInput {
   deliveryAddress: string;
   notes: string;
   items: CartItem[];
+  /** Código do cupom já validado (opcional). */
   coupon?: string | null;
   paymentMethod?: PaymentMethod;
   /** Troco para (só dinheiro). */
@@ -39,7 +40,11 @@ export async function createOrder(input: CreateOrderInput): Promise<string> {
     ...(input.paymentMethod && input.paymentMethod !== 'pix' ? { p_payment_method: input.paymentMethod } : {}),
     ...(input.paymentMethod === 'dinheiro' && input.changeFor != null ? { p_change_for: input.changeFor } : {}),
   });
-  if (error) throw error;
+  if (error) {
+    if (error.code === 'PGRST202' && input.paymentMethod && input.paymentMethod !== 'pix')
+      throw new Error('No momento só aceitamos Pix pelo site. Escolha Pix ou fale com a gente pelo WhatsApp.');
+    throw error;
+  }
   return data as string;
 }
 

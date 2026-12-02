@@ -28,7 +28,7 @@ export function PaymentCard({ order, onChanged }: { order: Order; onChanged: () 
       <h2 className="flex items-center gap-2 font-semibold">
         <CreditCard className="h-5 w-5 text-brand-600" /> Pagamento
       </h2>
-      <PaymentBadge status={order.payment_status} />
+      <PaymentBadge status={order.payment_status} method={order.payment_method} />
     </div>
   );
 

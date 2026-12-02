@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { SERVICES, type Service } from '../lib/services';
 import { whatsappLink } from '../lib/whatsapp';
+import { useAsync } from '../hooks/useAsync';
+import { getIndexImages, type IndexImages } from '../services/siteSettingsService';
 
 /** Destino de cada item: pedido online, WhatsApp (orçamento) ou contato. */
 function ItemLink({ service, className, children }: { service: Service; className: string; children: ReactNode }) {
@@ -24,16 +26,19 @@ const CARD =
 export function ProductIndex() {
   const online = SERVICES.filter((s) => s.to);
   const quote = SERVICES.filter((s) => !s.to);
+  // Imagens escolhidas em Painel → Imagens do site (se não escolheu, usa as padrão)
+  const { data } = useAsync<IndexImages>(() => getIndexImages().catch(() => ({})), []);
+  const chosen = data ?? {};
 
   const card = (s: Service) => (
     <ItemLink key={s.slug} service={s} className={CARD}>
       <span className="block overflow-hidden bg-black">
         {/* Mostra a parte de cima da arte (a foto); o nome vem logo abaixo */}
         <img
-          src={s.image}
+          src={chosen[s.slug] || s.image}
           alt=""
           loading="lazy"
-          className="aspect-[4/3] w-full object-cover object-top transition duration-500 group-hover:scale-105"
+          className={`aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105 ${chosen[s.slug] ? 'object-center' : 'object-top'}`}
         />
       </span>
       <span className="flex flex-1 flex-col px-2 py-2 sm:px-3 sm:py-2.5">

@@ -11,6 +11,7 @@ import Checkout from './pages/Checkout';
 import Contact from './pages/Contact';
 import Home from './pages/Home';
 import MyOrders from './pages/MyOrders';
+import Addresses from './pages/Addresses';
 import NotFound from './pages/NotFound';
 import OrderDetail from './pages/OrderDetail';
 import ProductPage from './pages/ProductPage';
@@ -28,6 +29,7 @@ const AdminProducts = lazy(() => import('./pages/admin/Products'));
 const AdminCustomers = lazy(() => import('./pages/admin/Customers'));
 const AdminCatalog = lazy(() => import('./pages/admin/Catalog'));
 const AdminCoupons = lazy(() => import('./pages/admin/Coupons'));
+const AdminSiteImages = lazy(() => import('./pages/admin/SiteImages'));
 
 function MissingConfig() {
   return (
@@ -71,6 +73,7 @@ export default function App() {
                 <Route path="checkout" element={<Checkout />} />
                 <Route path="meus-pedidos" element={<MyOrders />} />
                 <Route path="meus-pedidos/:id" element={<OrderDetail />} />
+                <Route path="enderecos" element={<Addresses />} />
               </Route>
               <Route path="*" element={<NotFound />} />
             </Route>
@@ -84,6 +87,7 @@ export default function App() {
                 <Route path="produtos" element={<AdminProducts />} />
                 <Route path="catalogo" element={<AdminCatalog />} />
                 <Route path="cupons" element={<AdminCoupons />} />
+                <Route path="imagens" element={<AdminSiteImages />} />
                 <Route path="clientes" element={<AdminCustomers />} />
               </Route>
             </Route>

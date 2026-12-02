@@ -1,11 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Banknote, CreditCard, MapPin, QrCode, ShoppingCart, Store, TicketPercent, X } from 'lucide-react';
+import { Banknote, CreditCard, Home, MapPin, QrCode, Settings2, ShoppingCart, Store, TicketPercent, X } from 'lucide-react';
 import { Alert, EmptyState, PageHeader, Spinner } from '../components/ui';
+import { useAuth } from '../contexts/AuthContext';
 import { useCart } from '../contexts/CartContext';
 import { getErrorMessage } from '../lib/errors';
 import { formatCurrency, formatNumber, parseDecimal } from '../lib/format';
 import { itemName, itemSubtotal } from '../lib/pricing';
+import { addressToText, listAddresses, type Address } from '../services/addressesService';
 import { checkCoupon, clearSavedCoupon, getSavedCoupon, normalizeCode } from '../services/couponsService';
 import { createOrder } from '../services/ordersService';
 import type { DeliveryMethod, PaymentMethod } from '../types';
@@ -29,6 +31,23 @@ export default function Checkout() {
   const navigate = useNavigate();
   const [method, setMethod] = useState<DeliveryMethod>('retirada');
   const [address, setAddress] = useState('');
+  const { session } = useAuth();
+
+  // Endereços salvos na conta (supabase/010_enderecos.sql)
+  const [saved, setSaved] = useState<Address[]>([]);
+  const [addrChoice, setAddrChoice] = useState<string>('outro');
+  useEffect(() => {
+    const uid = session?.user.id;
+    if (!uid) return;
+    listAddresses(uid)
+      .then((list) => {
+        setSaved(list);
+        if (list.length) setAddrChoice(list[0].id); // o principal vem primeiro
+      })
+      .catch(() => setSaved([])); // tabela ainda não existe: usa só o campo de texto
+  }, [session?.user.id]);
+  const chosenAddress = saved.find((a) => a.id === addrChoice) ?? null;
+  const deliveryText = chosenAddress ? addressToText(chosenAddress) : address;
   const [notes, setNotes] = useState('');
   const [payment, setPayment] = useState<PaymentMethod>('pix');
   const [changeFor, setChangeFor] = useState('');
@@ -101,7 +120,7 @@ export default function Checkout() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (method === 'entrega' && address.trim().length < 10) {
+    if (method === 'entrega' && deliveryText.trim().length < 10) {
       setError('Informe o endereço completo para entrega (rua, número, bairro e cidade).');
       return;
     }
@@ -122,7 +141,7 @@ export default function Checkout() {
     try {
       const orderId = await createOrder({
         deliveryMethod: method,
-        deliveryAddress: address,
+        deliveryAddress: method === 'entrega' ? deliveryText : '',
         notes,
         items,
         coupon: coupon?.code ?? null,
@@ -170,7 +189,42 @@ export default function Checkout() {
                 </label>
               ))}
             </div>
-            {method === 'entrega' && (
+            {method === 'entrega' && saved.length > 0 && (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="label mb-0">Entregar em</p>
+                  <Link to="/enderecos?voltar=checkout" className="inline-flex items-center gap-1 py-1 text-xs font-medium text-brand-700 hover:underline">
+                    <Settings2 className="h-3.5 w-3.5" /> Gerenciar endereços
+                  </Link>
+                </div>
+                {saved.map((a) => (
+                  <label
+                    key={a.id}
+                    className={`flex cursor-pointer gap-3 rounded-xl border p-3 text-sm transition ${
+                      addrChoice === a.id ? 'border-brand-400 bg-brand-50 ring-1 ring-brand-400' : 'border-line hover:border-line-strong'
+                    }`}
+                  >
+                    <input type="radio" name="addr" className="mt-1 h-4 w-4 shrink-0 accent-brand-500" checked={addrChoice === a.id} onChange={() => setAddrChoice(a.id)} />
+                    <span className="min-w-0">
+                      <span className="flex items-center gap-1.5 font-medium">
+                        <Home className="h-3.5 w-3.5 text-brand-600" /> {a.label || 'Endereço'}
+                        {a.is_default && <span className="rounded-full bg-gold px-1.5 py-px text-[10px] font-bold uppercase text-black">Principal</span>}
+                      </span>
+                      <span className="block break-words text-ink-soft">{addressToText(a)}</span>
+                    </span>
+                  </label>
+                ))}
+                <label
+                  className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 text-sm transition ${
+                    addrChoice === 'outro' ? 'border-brand-400 bg-brand-50 ring-1 ring-brand-400' : 'border-line hover:border-line-strong'
+                  }`}
+                >
+                  <input type="radio" name="addr" className="h-4 w-4 shrink-0 accent-brand-500" checked={addrChoice === 'outro'} onChange={() => setAddrChoice('outro')} />
+                  <span className="font-medium">Outro endereço</span>
+                </label>
+              </div>
+            )}
+            {method === 'entrega' && !chosenAddress && (
               <div>
                 <label className="label" htmlFor="address">
                   Endereço de entrega
@@ -183,8 +237,15 @@ export default function Checkout() {
                   onChange={(e) => setAddress(e.target.value)}
                   maxLength={500}
                 />
-                <p className="mt-1.5 text-xs text-ink-soft">O valor do frete, se houver, é combinado com a equipe.</p>
+                {saved.length === 0 && (
+                  <Link to="/enderecos?novo=1&voltar=checkout" className="mt-1.5 inline-flex items-center gap-1 py-1 text-xs font-medium text-brand-700 hover:underline">
+                    <MapPin className="h-3.5 w-3.5" /> Salvar um endereço na minha conta
+                  </Link>
+                )}
               </div>
+            )}
+            {method === 'entrega' && (
+              <p className="text-xs text-ink-soft">O valor do frete, se houver, é combinado com a equipe.</p>
             )}
           </fieldset>
 

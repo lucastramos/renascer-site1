@@ -93,14 +93,14 @@ export interface Order {
   total: number;
   has_pending_quote: boolean;
   payment_status: PaymentStatus;
-  payment_method: string | null;
+  payment_method: PaymentMethod | null;
+  /** Troco para (só dinheiro). */
+  change_for?: number | null;
   payment_proof_path: string | null;
   payment_proof_name: string | null;
   payment_proof_uploaded_at: string | null;
   payment_reviewed_at: string | null;
   payment_note: string | null;
-  /** Troco para (pagamento em dinheiro). */
-  change_for?: number | null;
   /** Cupom usado no pedido. */
   coupon_code?: string | null;
   coupon_percent?: number;

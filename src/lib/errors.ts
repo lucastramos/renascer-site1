@@ -1,6 +1,6 @@
 const MESSAGES: [RegExp, string][] = [
   [/Invalid login credentials/i, 'E-mail ou senha incorretos.'],
-  [/Email not confirmed/i, 'Confirme seu e-mail antes de entrar (verifique sua caixa de entrada).'],
+  [/Email not confirmed/i, 'Confirme seu e-mail antes de entrar. Procure o link na caixa de entrada e também no Spam.'],
   [/User already registered/i, 'Este e-mail já está cadastrado.'],
   [/Password should be at least/i, 'A senha deve ter pelo menos 6 caracteres.'],
   [/rate limit|too many requests/i, 'Muitas tentativas. Aguarde alguns minutos e tente novamente.'],

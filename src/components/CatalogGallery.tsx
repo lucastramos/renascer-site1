@@ -196,7 +196,7 @@ export function CatalogLightbox({
       onClick={onClose}
     >
       <div
-        className="flex max-h-[95vh] w-full max-w-4xl flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl md:flex-row"
+        className="flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl md:flex-row"
         onClick={(e) => e.stopPropagation()}
       >
         <div
@@ -212,7 +212,7 @@ export function CatalogLightbox({
           <img
             src={catalogPhotoUrl(item.images[index])}
             alt={`${item.name} — foto ${index + 1} de ${total}`}
-            className="max-h-[40vh] w-full object-contain md:max-h-[85vh]"
+            className="max-h-[45vh] w-full object-contain sm:max-h-[55vh] md:max-h-[85vh]"
           />
           {total > 1 && (
             <>
@@ -258,7 +258,7 @@ export function CatalogLightbox({
             </div>
           )}
 
-          <div className="mt-auto space-y-2 pt-2">
+          <div className="sticky bottom-0 -mx-5 -mb-5 mt-auto space-y-2 border-t border-line bg-white p-4 md:static md:m-0 md:border-0 md:p-0 md:pt-2">
             {item.price_from != null ? (
               <AddPieceToCart item={item} />
             ) : onOrder && (
