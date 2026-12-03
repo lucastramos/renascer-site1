@@ -1,18 +1,10 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, Calculator, CreditCard, FileUp, MessageCircle, PackageCheck, Ruler, ShieldCheck, Truck } from 'lucide-react';
+import { ArrowRight, Calculator, MessageCircle, ShieldCheck, Truck } from 'lucide-react';
 import { HomeCatalogShowcase } from '../components/HomeCatalogShowcase';
+import { HowItWorks } from '../components/HowItWorks';
 import { ProductIndex } from '../components/ProductIndex';
 import { whatsappLink } from '../lib/whatsapp';
 import { paymentsEnabled } from '../services/paymentService';
-
-const STEPS = [
-  { icon: Ruler, title: 'Escolha e configure', text: 'Selecione o produto e informe medidas e quantidade. O preço aparece na hora.' },
-  { icon: FileUp, title: 'Envie sua arte', text: 'Anexe o arquivo em PDF, PNG, JPG ou STL direto no pedido.' },
-  paymentsEnabled
-    ? { icon: CreditCard, title: 'Pague pelo site', text: 'Pix, cartão de crédito ou débito. Aprovou, entra em produção.' }
-    : { icon: CreditCard, title: 'Pague via PIX', text: 'Envie o comprovante pelo site. Conferimos e liberamos a produção.' },
-  { icon: PackageCheck, title: 'Receba ou retire', text: 'Acompanhe cada etapa em "Meus Pedidos" e escolha entrega ou retirada.' },
-];
 
 const HIGHLIGHTS = [
   { icon: Calculator, text: 'Preço na hora para banners e adesivos' },
@@ -77,25 +69,8 @@ export default function Home() {
       {/* ÍNDICE DE PRODUTOS (com as artes de cada serviço) */}
       <ProductIndex />
 
-      {/* COMO FUNCIONA */}
-      <section className="border-y border-line bg-muted">
-        <div className="container-page py-16 sm:py-20">
-          <p className="eyebrow">Pedido online</p>
-          <h2 className="mt-3 font-display text-3xl font-bold uppercase tracking-tight">Como funciona</h2>
-          <ol className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {STEPS.map((s, i) => (
-              <li key={s.title} className="card relative overflow-hidden">
-                <span className="text-gold absolute -right-1 -top-4 font-display text-7xl font-extrabold opacity-20">{i + 1}</span>
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-400/10 text-brand-600">
-                  <s.icon className="h-5 w-5" />
-                </span>
-                <h3 className="mt-4 font-semibold">{s.title}</h3>
-                <p className="mt-1 text-sm text-ink-soft">{s.text}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
+      {/* COMO FUNCIONA: o passo a passo da compra */}
+      <HowItWorks />
 
       {/* CTA */}
       <section className="container-page py-16 sm:py-20">
