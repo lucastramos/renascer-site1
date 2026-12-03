@@ -41,9 +41,32 @@ export interface MpPayment {
   point_of_interaction?: { transaction_data?: { qr_code?: string; qr_code_base64?: string } };
 }
 
+/**
+ * Access Token limpo: tira aspas, "Bearer " e espaços/quebras de linha que às vezes
+ * vêm junto quando o valor é colado na Vercel.
+ */
+export function accessToken() {
+  return env('MP_ACCESS_TOKEN')
+    .replace(/^["'`]+|["'`]+$/g, '')
+    .replace(/^MP_ACCESS_TOKEN\s*=\s*/i, '')
+    .replace(/^Bearer\s+/i, '')
+    .replace(/\s+/g, '');
+}
+
+/** Formato do token para diagnóstico (nunca o valor). */
+export function tokenShape(token: string) {
+  return {
+    prefix: token.split('-')[0] || '(vazio)',
+    length: token.length,
+    // Public Key tem o formato TEST-xxxxxxxx-xxxx-... (um UUID); o Access Token é bem maior
+    pareceSerPublicKey: /^(TEST|APP_USR)-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(token),
+    caracteresEstranhos: /[^A-Za-z0-9_-]/.test(token),
+  };
+}
+
 /** Chamada à API do Mercado Pago com o Access Token. */
 export async function mpFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const token = env('MP_ACCESS_TOKEN');
+  const token = accessToken();
   if (!token) throw new HttpError(503, 'Pagamento online ainda não configurado (Mercado Pago).');
   const res = await fetch(`https://api.mercadopago.com${path}`, {
     ...init,
@@ -52,6 +75,10 @@ export async function mpFetch<T>(path: string, init: RequestInit = {}): Promise<
   const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   if (!res.ok) {
     console.error('Mercado Pago', res.status, JSON.stringify(body));
+    if (res.status === 401 || res.status === 403) {
+      console.error('MP_ACCESS_TOKEN com formato inesperado?', JSON.stringify(tokenShape(token)));
+      throw new HttpError(503, 'O pagamento online está indisponível no momento. Avise a loja pelo WhatsApp.');
+    }
     throw new HttpError(res.status >= 500 ? 502 : 400, 'O Mercado Pago não aceitou o pagamento. Confira os dados e tente novamente.');
   }
   return body as T;
