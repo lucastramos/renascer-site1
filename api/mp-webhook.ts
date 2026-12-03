@@ -34,7 +34,14 @@ export async function POST(req: Request) {
     const dataId = String(url.searchParams.get('data.id') ?? body.data?.id ?? url.searchParams.get('id') ?? '');
 
     if (type !== 'payment' || !/^\d+$/.test(dataId)) return json(200, { ignored: true });
-    if (!(await validSignature(req, dataId))) return json(401, { message: 'assinatura inválida' });
+    // O Mercado Pago manda dois tipos de aviso: o "Webhook" (com assinatura) e o
+    // "Feed"/IPN do endereço de notificação do pagamento (sem assinatura que confira).
+    // Nenhum dos dois é confiável sozinho: o que vale é o pagamento consultado
+    // abaixo na API do Mercado Pago, com o nosso Access Token. Por isso uma
+    // assinatura que não confere só fica registrada, sem bloquear o aviso.
+    if (!(await validSignature(req, dataId))) {
+      console.warn('mp-webhook: aviso sem assinatura válida; conferindo o pagamento na API', dataId);
+    }
 
     const payment = await mpFetch<MpPayment>(`/v1/payments/${dataId}`);
     await applyPayment(payment);

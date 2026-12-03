@@ -127,9 +127,20 @@ export async function applyPayment(p: MpPayment, fresh = false) {
 
   const ref = String(p.id);
   const same = order.payment_reference === ref;
+  // Colunas essenciais: sem elas não dá para registrar o pagamento
+  const REQUIRED = new Set(['payment_status', 'payment_reference', 'payment_method']);
   const update = async (fields: Record<string, unknown>) => {
-    const { error: e } = await db.from('orders').update(fields).eq('id', orderId);
-    if (e) throw e;
+    const f = { ...fields };
+    // Banco sem alguma coluna opcional (ex.: um SQL antigo não rodado):
+    // grava o resto em vez de perder o pagamento.
+    for (let i = 0; i < 12; i++) {
+      const { error: e } = await db.from('orders').update(f).eq('id', orderId);
+      if (!e) return;
+      const missing = e.code === 'PGRST204' ? /'([a-z_]+)' column/.exec(e.message)?.[1] : undefined;
+      if (!missing || !(missing in f) || REQUIRED.has(missing)) throw e;
+      console.error(`orders.${missing} não existe no banco: gravando sem ela (rode supabase/017_colunas_pagamento.sql)`);
+      delete f[missing];
+    }
   };
   const mp = { mp_status: p.status, mp_status_detail: p.status_detail, mp_updated_at: new Date().toISOString() };
 
