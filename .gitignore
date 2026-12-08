@@ -1,8 +1,41 @@
-node_modules
-dist
-.env
-.env.local
-.DS_Store
+# Dependências e build
+node_modules/
+dist/
 *.tsbuildinfo
-.vercel
-.env*
+
+# Variáveis de ambiente (chaves e senhas) — nunca sobem
+.env
+.env.*
+!.env.example
+
+# Vercel / Supabase local
+.vercel/
+supabase/.temp/
+supabase/.branches/
+
+# Testes (Playwright)
+test-results/
+test-report/
+playwright-report/
+playwright/.cache/
+
+# Ferramentas e editores
+.claude/
+.vscode/
+.idea/
+
+# Sistema e logs
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+
+# Backups, exports e certificados
+*.pem
+*.key
+*.csv
+*.xlsx
+*.sql.gz
+*.dump
+backup/
+backups/
